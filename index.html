@@ -1698,143 +1698,168 @@ function applicaQualita3d(){
 function creaAuto3d(){
   const T=window.THREE;
   G3.scena=new T.Scene();
-  G3.camera3d=new T.Camera(); /* proiezione = matrice MapLibre nel custom layer */
-  /* Modello Ami ricostruito SOLO con primitive affidabili (box/cilindri/sfere)
-     e MeshBasicMaterial pre-sfumati per faccia: nessun materiale puo' diventare
-     nero da nessun angolo, nessuna geometria estrusa.
-     IMPORTANTE: la matrice geografica ha scala (s,-s,s), determinante negativo:
-     inverte il verso delle facce. Per questo TUTTI i materiali sono DoubleSide,
-     altrimenti l'auto si vede "a rovescio", nera e distorta (foto Luigi 30/12).
-     Dimensioni reali Ami: lunga 2,41 m (z, davanti -z), larga 1,39 m (x),
-     alta 1,52 m (y); fattore di leggibilita' 4,5 applicato in matriceGeo. */
-  const base=c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide});
-  /* facce box: [+x,-x,+y,-y,+z,-z] = lati, sopra, sotto, dietro, davanti */
+  G3.camera3d=new T.Camera(); /* proiezione composta in float64 nel custom layer */
+  /* Modello Ami SOLO primitive, parti NON sovrapposte e nessuna superficie
+     complanare (z-fighting = facce che lampeggiano): ogni pannello sta
+     almeno 5-10 mm fuori dalla superficie sotto. Materiali FrontSide:
+     la matrice composta ha determinante positivo (niente scala negativa),
+     quindi culling corretto e nessuna faccia "a rovescio".
+     Dimensioni reali: lunga 2,41 m (davanti -z), larga 1,39 m, alta 1,52 m.
+     Il gruppo viene ruotato di 180 gradi (davanti = +z nella scena) e
+     scalato 4,5x per leggibilita': matrice statica, mai toccata per frame. */
+  const base=c=>new T.MeshBasicMaterial({color:c});
   const facce=(lato,sopra,fronte,sotto)=>[base(lato),base(lato),base(sopra),base(sotto||lato),base(fronte),base(fronte)];
   const M={
-    corpo:facce(0xaebfd0,0xc9d8e6,0xbccddd,0x7e93a8),   /* grigio-azzurra chiara */
-    corpoBasso:facce(0x93a9bd,0xaebfd0,0x9db2c6,0x6d8299),
-    scuro:facce(0x232a36,0x39434f,0x2b333f,0x171d26),    /* tetto/paraurti */
-    vetro:facce(0x1c2233,0x35465c,0x27364a,0x141a26),    /* abitacolo vetrato */
+    corpo:facce(0xaebfd0,0xc9d8e6,0xbccddd,0x7e93a8),
+    scuro:facce(0x232a36,0x39434f,0x2b333f,0x171d26),
+    vetro:facce(0x1c2233,0x35465c,0x27364a,0x141a26),
     vetroLat:facce(0x2b3c52,0x3d526e,0x2b3c52,0x1c2233),
     gomma:base(0x1a1d24),cerchio:base(0x8b98a8),arancio:base(0xff6a00),
     rosso:base(0xd7263d),faro:base(0xfff3cf),anello:base(0x39434f),
     targa:base(0xe8edf2),linea:base(0x71859c)
   };
   const auto=new T.Group();G3.ruote=[];
-  function box(w,h,d,mat,x,y,z,rx=0,rz=0){
+  function box(w,h,d,mat,x,y,z,rx=0){
     const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
-    m.position.set(x,y,z);m.rotation.x=rx;m.rotation.z=rz;auto.add(m);return m;
+    m.position.set(x,y,z);m.rotation.x=rx;auto.add(m);return m;
   }
   function cilindro(r,prof,mat,x,y,z,asse='z'){
     const g=new T.CylinderGeometry(r,r,prof,24);
     if(asse==='z')g.rotateX(Math.PI/2);else if(asse==='x')g.rotateZ(Math.PI/2);
     const m=new T.Mesh(g,mat);m.position.set(x,y,z);auto.add(m);return m;
   }
-  /* --- corpo: muso e coda quasi identici e verticali, come la vera Ami --- */
-  box(1.30,.24,2.30,M.scuro,0,.27,0);                    /* fascia inferiore scura */
-  box(1.36,.52,2.36,M.corpo,0,.62,0);                    /* corpo principale */
-  box(1.32,.20,2.28,M.corpoBasso,0,.94,0);               /* spalla superiore */
-  box(1.26,.58,.10,M.corpo,0,.66,-1.16);                 /* muso verticale */
-  box(1.26,.58,.10,M.corpo,0,.66,1.16);                  /* coda verticale */
-  box(1.28,.20,.12,M.scuro,0,.30,-1.17);                 /* paraurti davanti */
-  box(1.28,.20,.12,M.scuro,0,.30,1.17);                  /* paraurti dietro */
-  box(.62,.16,.04,M.scuro,0,.52,-1.22);                  /* griglia davanti */
-  box(.52,.14,.03,M.targa,0,.52,1.22);                   /* targa vuota, nessun numero */
-  /* --- abitacolo vetrato, tetto scuro piatto --- */
-  box(1.20,.46,1.52,M.vetro,0,1.22,.04);                 /* cellula vetrata */
-  box(1.14,.54,.06,M.vetro,0,1.22,-.76,.38);             /* parabrezza inclinato */
-  box(1.14,.50,.06,M.vetro,0,1.22,.82,-.28);             /* lunotto inclinato */
-  box(1.28,.11,1.64,M.scuro,0,1.47,.04);                 /* tetto scuro */
-  box(1.14,.04,1.46,M.scuro,0,1.52,.04);                 /* calotta tetto */
+  /* --- corpo: blocchi impilati senza sovrapposizioni, muso/coda verticali --- */
+  box(1.30,.24,2.30,M.scuro,0,.30,0);                    /* fascia inferiore: y .18-.42 */
+  box(1.36,.52,2.36,M.corpo,0,.69,0);                    /* corpo: y .43-.95, fianchi x ±.68 */
+  box(1.28,.07,.07,M.scuro,0,.30,-1.225);                /* paraurti davanti (staccato 1 cm) */
+  box(1.28,.07,.07,M.scuro,0,.30,1.225);                 /* paraurti dietro */
+  box(.62,.16,.03,M.scuro,0,.55,-1.205);                 /* griglia davanti */
+  box(.52,.14,.03,M.targa,0,.55,1.205);                  /* targa vuota, nessun numero */
+  /* --- abitacolo vetrato e tetto, impilati sul corpo --- */
+  box(1.20,.46,1.52,M.vetro,0,1.19,.04);                 /* cellula: y .96-1.42 */
+  box(1.28,.11,1.64,M.scuro,0,1.485,.04);                /* tetto: y 1.43-1.54 */
+  box(1.12,.44,.04,M.vetroLat,0,1.19,-.745,.30);         /* parabrezza inclinato, fuori dalla cellula */
+  box(1.12,.40,.04,M.vetroLat,0,1.19,.825,-.24);         /* lunotto inclinato */
   [-1,1].forEach(s=>{
-    box(.04,.34,1.22,M.vetroLat,s*.615,1.24,.04);        /* finestrino laterale */
-    box(.07,.52,.07,M.scuro,s*.585,1.22,-.70);           /* montante anteriore */
-    box(.07,.52,.07,M.scuro,s*.585,1.22,.78);            /* montante posteriore */
-    /* linea porta + maniglia suggerite sul fianco */
-    box(.025,.44,.035,M.linea,s*.685,.68,-.52);
-    box(.025,.44,.035,M.linea,s*.685,.68,.58);
-    box(.025,.035,1.10,M.linea,s*.685,.90,.03);
-    box(.04,.045,.20,M.scuro,s*.69,.84,.42);             /* maniglia */
-    box(.03,.07,1.90,M.arancio,s*.685,.42,0);            /* accento arancione fianco */
-    /* specchietto */
-    box(.16,.04,.04,M.scuro,s*.70,1.16,-.66);
-    box(.05,.16,.11,M.scuro,s*.79,1.18,-.66);
+    box(.03,.32,1.20,M.vetroLat,s*.625,1.20,.04);        /* finestrino: 1 cm fuori dalla cellula */
+    box(.06,.46,.06,M.scuro,s*.615,1.19,-.68);           /* montante anteriore */
+    box(.06,.46,.06,M.scuro,s*.615,1.19,.76);            /* montante posteriore */
+    box(.02,.42,.03,M.linea,s*.695,.68,-.52);            /* linea porta, staccata dal fianco */
+    box(.02,.42,.03,M.linea,s*.695,.68,.58);
+    box(.02,.03,1.10,M.linea,s*.695,.88,.03);
+    box(.03,.045,.20,M.scuro,s*.70,.82,.42);             /* maniglia */
+    box(.03,.07,1.90,M.arancio,s*.70,.50,0);             /* accento arancione fianco */
+    box(.14,.04,.04,M.scuro,s*.72,1.14,-.64);            /* braccio specchietto */
+    box(.05,.16,.11,M.scuro,s*.81,1.16,-.64);            /* specchietto */
   });
-  /* --- fari rotondi alti agli angoli, luci posteriori, indicatori --- */
+  /* --- fari rotondi agli angoli, luci posteriori, indicatori --- */
   [-1,1].forEach(s=>{
-    cilindro(.115,.07,M.anello,s*.43,.84,-1.21);
-    cilindro(.095,.08,M.faro,s*.43,.84,-1.22);
-    cilindro(.045,.07,M.arancio,s*.61,.84,-1.20);
-    cilindro(.095,.07,M.rosso,s*.43,.84,1.21);
-    cilindro(.045,.07,M.arancio,s*.61,.84,1.20);
+    cilindro(.115,.06,M.anello,s*.43,.82,-1.215);
+    cilindro(.092,.06,M.faro,s*.43,.82,-1.235);
+    cilindro(.045,.06,M.arancio,s*.60,.82,-1.215);
+    cilindro(.095,.06,M.rosso,s*.43,.82,1.215);
+    cilindro(.045,.06,M.arancio,s*.60,.82,1.215);
   });
-  /* --- passaruota e ruote: nere, cerchio grigio, accento arancione --- */
+  /* --- passaruota e ruote --- */
   [[-.63,-.82],[.63,-.82],[-.63,.82],[.63,.82]].forEach(([x,z])=>{
-    cilindro(.345,.05,M.scuro,x*.98,.30,z,'x');          /* passaruota scuro */
+    cilindro(.345,.04,M.scuro,Math.sign(x)*.675,.30,z,'x'); /* passaruota fuori dal fianco */
     const ruota=new T.Group();ruota.position.set(x,.27,z);
     const gommaGeo=new T.CylinderGeometry(.27,.27,.18,28);gommaGeo.rotateZ(Math.PI/2);
     ruota.add(new T.Mesh(gommaGeo,M.gomma));
-    const cerchioGeo=new T.CylinderGeometry(.155,.155,.19,24);cerchioGeo.rotateZ(Math.PI/2);
+    const cerchioGeo=new T.CylinderGeometry(.155,.155,.185,24);cerchioGeo.rotateZ(Math.PI/2);
     ruota.add(new T.Mesh(cerchioGeo,M.cerchio));
     const segno=Math.sign(x);
-    const anello=new T.Mesh(new T.TorusGeometry(.105,.028,10,28),M.arancio);
-    anello.rotation.y=Math.PI/2;anello.position.x=segno*.10;ruota.add(anello);
-    for(let i=0;i<3;i++){const razza=new T.Mesh(new T.BoxGeometry(.20,.045,.24),M.arancio);
-      razza.rotation.x=i*Math.PI/3;ruota.add(razza)}
+    const anello=new T.Mesh(new T.TorusGeometry(.105,.026,10,28),M.arancio);
+    anello.rotation.y=Math.PI/2;anello.position.x=segno*.105;ruota.add(anello);
+    for(let i=0;i<3;i++){const razza=new T.Mesh(new T.BoxGeometry(.02,.045,.24),M.arancio);
+      razza.position.x=segno*.10;razza.rotation.x=i*Math.PI/3;ruota.add(razza)}
     auto.add(ruota);G3.ruote.push(ruota);
   });
-  /* ombra morbida ellittica a terra */
+  /* ombra morbida ellittica: polygonOffset e niente scrittura depth,
+     cosi' non lampeggia contro il suolo stradale */
   G3.ombra=new T.Mesh(new T.CircleGeometry(1,36),
-    new T.MeshBasicMaterial({color:0x141a2c,transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide}));
-  G3.ombra.rotation.x=-Math.PI/2;G3.ombra.position.y=.02;G3.ombra.scale.set(.80,1.35,1);
+    new T.MeshBasicMaterial({color:0x141a2c,transparent:true,opacity:.28,depthWrite:false,
+      polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  G3.ombra.rotation.x=-Math.PI/2;G3.ombra.position.y=.03;G3.ombra.scale.set(.80,1.35,1);
   auto.add(G3.ombra);
   auto.traverse(o=>{if(o.isMesh)o.renderOrder=20});
   G3.ombra.renderOrder=19;
-  auto.matrixAutoUpdate=false;G3.auto=auto;G3.scena.add(auto);
-  /* pin destinazione 3D: sfera + cono rossi, ancorato alle coordinate di arrivo */
+  /* matrice statica: scala leggibilita' 4,5 + davanti verso +z della scena */
+  auto.matrixAutoUpdate=false;
+  auto.matrix.makeScale(4.5,4.5,4.5).multiply(new T.Matrix4().makeRotationY(Math.PI));
+  auto.matrixWorldNeedsUpdate=true;
+  G3.auto=auto;G3.scena.add(auto);
+  /* pin destinazione 3D: posizione in metri relativi all'auto (vedi render) */
   const pin=new T.Group();
   const testa=new T.Mesh(new T.SphereGeometry(.85,24,18),base(0xff3b30));testa.position.y=3.4;pin.add(testa);
   const punta=new T.Mesh(new T.ConeGeometry(.55,2.4,24),base(0xff3b30));
   punta.rotation.x=Math.PI;punta.position.y=1.55;pin.add(punta);
   const foro=new T.Mesh(new T.SphereGeometry(.34,18,12),base(0x7a0d16));
   foro.position.set(0,3.4,-.72);pin.add(foro);
-  pin.matrixAutoUpdate=false;G3.pin3d=pin;G3.scena.add(pin);
+  pin.scale.setScalar(1.1);
+  G3.pin3d=pin;G3.scena.add(pin);
 }
-/* trasformazione geografica: [lon,lat] + direzione -> matrice three.js.
-   Scala in metri reali (MercatorCoordinate) x fattore di leggibilità. */
-function matriceGeo(lon,lat,dirDeg,fattore,rollio=0){
+/* Proiezione composta in float64 (JavaScript) con origine locale sull'auto.
+   PRIMA: matrice modello con traslazione mercator (~0,527) e scala ~1e-7
+   passata allo shader in float32: l'epsilon float32 a 0,527 e' ~3e-8,
+   confrontabile con la scala di 1 metro -> vertici quantizzati a scatti,
+   auto che trema/si distorce muovendosi. ORA: si compone in float64
+   MapLibre x traslazione origine x scala metri x rotazioni e si passa
+   allo shader solo il prodotto: elementi ben condizionati (scala in
+   frazioni di clip-space, traslazione O(1)), vertici in metri reali.
+   Determinante positivo: niente scala negativa, facce FrontSide corrette.
+   Assi scena: x=destra auto, y=alto, z=avanti. */
+const _mTmp=[...Array(5)].map(()=>new (window.THREE?window.THREE.Matrix4:Object)());
+function proiezioneGeo(matrix,lon,lat,dirDeg,rollio){
   const T=window.THREE;
+  if(!_mTmp[0].isMatrix4)for(let i=0;i<5;i++)_mTmp[i]=new T.Matrix4();
   const merc=maplibregl.MercatorCoordinate.fromLngLat([lon,lat],0);
-  const s=merc.meterInMercatorCoordinateUnits()*fattore;
-  return new T.Matrix4().makeTranslation(merc.x,merc.y,merc.z)
-    .multiply(new T.Matrix4().makeScale(s,-s,s))
-    .multiply(new T.Matrix4().makeRotationZ(-dirDeg*Math.PI/180))
-    .multiply(new T.Matrix4().makeRotationX(Math.PI/2))
-    .multiply(new T.Matrix4().makeRotationZ(rollio)); /* rollio locale morbido */
+  const s=merc.meterInMercatorCoordinateUnits(); /* metri reali, fattore 4,5 nel modello */
+  return _mTmp[0].fromArray(matrix)
+    .multiply(_mTmp[1].makeTranslation(merc.x,merc.y,merc.z))
+    .multiply(_mTmp[2].makeScale(s,s,s))
+    .multiply(_mTmp[3].makeRotationZ(dirDeg*Math.PI/180))
+    .multiply(_mTmp[4].makeRotationX(Math.PI/2));
+  /* rollio applicato a parte sotto, con matrice riusata */
+}
+function proiezioneAuto(matrix,lon,lat,dirDeg,rollio){
+  const m=proiezioneGeo(matrix,lon,lat,dirDeg,rollio);
+  if(rollio)m.multiply(new window.THREE.Matrix4().makeRotationZ(rollio));
+  return m;
 }
 /* custom layer: l'auto vive NELLA mappa, ancorata alle coordinate reali */
 const layerAuto3d={
   id:'auto-ami-3d',type:'custom',renderingMode:'3d',
   onAdd(mappa,gl){
     creaAuto3d();
-    G3.renderer=new window.THREE.WebGLRenderer({canvas:mappa.getCanvas(),context:gl,antialias:!dati.qualitaRidotta});
-    G3.renderer.autoClear=false;
+    G3.renderer=new window.THREE.WebGLRenderer({canvas:mappa.getCanvas(),context:gl});
+    G3.renderer.autoClear=false; /* niente clear: depth degli edifici resta per l'occlusione */
+    G3.renderer.setPixelRatio(1); /* viewport = drawing buffer MapLibre, niente doppio DPR */
     applicaQualita3d();
   },
   render(gl,matrix){
     if(!G3.renderer||!G3.auto)return;
     const ob=G3.pos?{lat:G3.pos.lat,lon:G3.pos.lon,dir:G3.dir}:posizioneObiettivo3d();
-    G3.auto.matrix.copy(matriceGeo(ob.lon,ob.lat,ob.dir,4.5,G3.rollio||0));
-    G3.auto.matrixWorldNeedsUpdate=true;
+    /* viewport sincronizzato col canvas MapLibre a ogni frame (resize/DPR) */
+    const c=G3.mappa.getCanvas();
+    if(G3.renderer.domElement.width!==c.width||G3.renderer.domElement.height!==c.height||
+       G3._vpW!==c.width||G3._vpH!==c.height){
+      G3._vpW=c.width;G3._vpH=c.height;G3.renderer.setSize(c.width,c.height,false);
+    }
+    G3.camera3d.projectionMatrix.copy(proiezioneAuto(matrix,ob.lon,ob.lat,ob.dir,G3.rollio||0));
     if(G3.pin3d){
       G3.pin3d.visible=!!rotta;
-      if(rotta){G3.pin3d.matrix.copy(matriceGeo(rotta.a.lon,rotta.a.lat,0,1.1));G3.pin3d.matrixWorldNeedsUpdate=true}
+      if(rotta){
+        /* pin in metri relativi all'auto, nel riferimento scena (x destra, z avanti) */
+        const kx=Math.cos(ob.lat*Math.PI/180)*111320,ky=110540;
+        const dE=(rotta.a.lon-ob.lon)*kx,dN=(rotta.a.lat-ob.lat)*ky;
+        const r=ob.dir*Math.PI/180;
+        G3.pin3d.position.set(dE*Math.cos(r)-dN*Math.sin(r),0,dE*Math.sin(r)+dN*Math.cos(r));
+      }
     }
-    G3.camera3d.projectionMatrix.fromArray(matrix);
     G3.renderer.resetState();
     G3.renderer.render(G3.scena,G3.camera3d);
-    /* Niente triggerRepaint qui: un solo ciclo (ciclo3d) aggiorna posizione,
-       camera e chiede il frame: auto e camera restano sincronizzate. */
+    /* Niente triggerRepaint qui: ciclo3d muove camera (jumpTo) o lo chiede. */
   }
 };
 /* alberi stilizzati solo dentro aree verdi OSM (park/wood), campionati e capati */
@@ -2063,7 +2088,7 @@ function ciclo3d(t){
   }
   G3.rotRuote-=(G3.velSm/3.6)*dt/.27;
   G3.ruote.forEach(r=>r.rotation.x=G3.rotRuote);
-  if(G3.mappa)G3.mappa.triggerRepaint(); /* un solo repaint per frame */
+  if(!(G3.segui&&G3.mappa)&&G3.mappa)G3.mappa.triggerRepaint(); /* segui: jumpTo ha gia' chiesto il frame */
   if(t-G3.ultimoBatt>1000){G3.ultimoBatt=t;aggiornaBatteria3d();
     $('g3LimiteVal').textContent=$('navLimiteVal').textContent||'—';
     $('g3Audio').textContent=muto?'🔇':'🔊';}
