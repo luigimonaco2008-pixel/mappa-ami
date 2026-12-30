@@ -34,6 +34,19 @@ html[data-tema=scura] body{background:#101214}
 #cerca svg{flex:none;color:var(--secondo)}
 #q{flex:1;min-width:0;border:0;background:none;color:var(--testo);font:inherit;font-size:16px;min-height:36px;outline:none}
 #q::placeholder{color:var(--secondo)}
+#suggerimenti{position:fixed;z-index:1290;top:calc(env(safe-area-inset-top) + 72px);left:12px;right:12px;max-width:520px;margin:auto;border-radius:20px;overflow-y:auto;overscroll-behavior:contain;max-height:min(58dvh,520px);display:none;padding:6px}
+#suggerimenti.aperto{display:block}
+.suggTitolo{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--secondo);padding:12px 12px 6px}
+.suggRiga{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;background:none;border-radius:14px;border-bottom:.5px solid var(--linea);padding:10px 12px;text-align:left;justify-content:flex-start}
+.suggRiga:last-child{border-bottom:0}.suggRiga:active{background:var(--campo)}
+.suggRiga .ic{width:38px;height:38px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;font-size:18px}
+.suggRiga .nome{font-size:18px;font-weight:650;line-height:1.2}.suggRiga .nome mark{background:none;color:var(--blu);font-weight:850}
+.suggRiga .sotto{display:block;color:var(--secondo);font-size:14px;margin-top:2px;line-height:1.25}
+.suggRiga .dist{margin-left:auto;color:var(--secondo);font-size:14px;font-weight:650;white-space:nowrap;padding-left:8px}
+.suggX{width:44px;height:44px;min-height:44px;border-radius:50%;background:none;color:var(--secondo);font-size:18px;padding:0;flex:none}
+.suggVuoto{padding:16px 12px;color:var(--secondo);font-size:16px}
+body.guida #suggerimenti,body.guida3d #suggerimenti{display:none!important}
+@media(max-height:700px){#suggerimenti{max-height:48dvh}}
 button,.btn{font:inherit;color:var(--testo);background:var(--campo);border:0;border-radius:14px;padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .25s ease,background .25s ease}
 button:active,.btn:active{transform:scale(.96)}
 button.on,.btn.on{background:var(--blu);color:#fff}
@@ -197,6 +210,7 @@ body.guida3d #nav{display:none!important}
 <button id="qx" aria-label="Pulisci ricerca" hidden>Annulla</button>
 <button id="impBtn" aria-label="Impostazioni" title="Impostazioni"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></button>
 </div>
+<div id="suggerimenti" class="vetro" role="listbox" aria-label="Suggerimenti di ricerca"></div>
 <div id="laterali">
 <button id="io" aria-label="La mia posizione"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 <button id="stile" aria-label="Stile mappa"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg></button>
@@ -280,7 +294,7 @@ const svgIcona=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fi
 
 /* ---------- stato e archivio versionato ---------- */
 const CHIAVE='ami-maps-v3';
-const VUOTO=()=>({v:3,luoghi:[],mod:{},tolti:[],stile:0,cluster:true,tema:'auto',cronologia:[],param:null,profilo:{nome:'',cognome:''},voce:{attiva:true,voce:'',velocita:1,volume:1,perNome:false},segnalazioni:[],guida3d:true,qualitaRidotta:false});
+const VUOTO=()=>({v:3,luoghi:[],mod:{},tolti:[],stile:0,cluster:true,tema:'auto',cronologia:[],ricerche:[],param:null,profilo:{nome:'',cognome:''},voce:{attiva:true,voce:'',velocita:1,volume:1,perNome:false},segnalazioni:[],guida3d:true,qualitaRidotta:false});
 let dati=VUOTO(),avviso='',sospeso=false;
 try{
   const raw=localStorage.getItem(CHIAVE);
@@ -293,10 +307,11 @@ try{
 }
 /* validazione dati salvati: scarta solo le voci malformate, non tutto l'archivio */
 const puntoValido=p=>p&&typeof p.nome==='string'&&Number.isFinite(+p.lat)&&Number.isFinite(+p.lon)&&Math.abs(+p.lat)<=90&&Math.abs(+p.lon)<=180;
-dati.luoghi=(Array.isArray(dati.luoghi)?dati.luoghi:[]).filter(puntoValido).map(p=>({...p,lat:+p.lat,lon:+p.lon,cat:'Miei',icona:ICONE[p.icona]?p.icona:'pin'}));
+dati.luoghi=(Array.isArray(dati.luoghi)?dati.luoghi:[]).filter(puntoValido).map(p=>({...p,lat:+p.lat,lon:+p.lon,cat:'Miei',categoria:p.categoria||'Altro',usi:+p.usi||0,icona:ICONE[p.icona]?p.icona:'pin'}));
 dati.mod=dati.mod&&typeof dati.mod==='object'&&!Array.isArray(dati.mod)?dati.mod:{};
 dati.tolti=Array.isArray(dati.tolti)?dati.tolti.filter(x=>typeof x==='string'):[];
 dati.cronologia=Array.isArray(dati.cronologia)?dati.cronologia.filter(c=>c&&puntoValido(c.da)&&puntoValido(c.a)).map(c=>({...c,tappe:Array.isArray(c.tappe)?c.tappe.filter(puntoValido).map(t=>({...t})):[]})):[];
+dati.ricerche=Array.isArray(dati.ricerche)?dati.ricerche.filter(r=>r&&puntoValido(r.posto)).map(r=>({posto:{...r.posto,lat:+r.posto.lat,lon:+r.posto.lon},quando:+r.quando||0})).slice(0,20):[];
 dati.stile=[0,1,2].includes(dati.stile)?dati.stile:0;
 dati.tema=['auto','chiara','scura'].includes(dati.tema)?dati.tema:'auto';
 dati.cluster=dati.cluster!==false;
@@ -493,6 +508,14 @@ let vistaSeq=0;const invalida=()=>{vistaSeq++};
 const distTxt=k=>k<1?Math.round(k*1000)+' m':k.toFixed(1).replace('.',',')+' km';
 const daNese=p=>distTxt(map.distance([NESE.lat,NESE.lon],[p.lat,p.lon])/1000)+' da Nese';
 
+/* ---------- luoghi intelligenti e cronologia ricerche ---------- */
+const riferimento=()=>posizioneGPS||partenza||NESE;
+const distDaRif=p=>map.distance([riferimento().lat,riferimento().lon],[p.lat,p.lon])/1000;
+const ordinaLuoghi=lista=>[...lista].sort((a,b)=>(!!b.preferito-!!a.preferito)||((+b.usi||0)-(+a.usi||0))||(distDaRif(a)-distDaRif(b))||String(a.nome).localeCompare(String(b.nome),'it'));
+const chiaveRicerca=p=>String(p.nome||'').toLowerCase()+'@'+(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4);
+function registraRicerca(p){if(!p||!puntoValido(p))return;dati.ricerche=[{posto:{id:p.id,nome:p.nome,cat:p.cat,icona:p.icona||'pin',lat:+p.lat,lon:+p.lon,note:p.note||'',categoria:p.categoria||''},quando:Date.now()},...(dati.ricerche||[]).filter(r=>chiaveRicerca(r.posto)!==chiaveRicerca(p))].slice(0,20);salva()}
+function segnaUso(p){const l=dati.luoghi.find(x=>x.id===p?.id)||dati.luoghi.find(x=>map.distance([x.lat,x.lon],[p.lat,p.lon])<50);if(l){l.usi=(+l.usi||0)+1;l.ultimoUso=Date.now()}}
+
 /* ---------- schermata principale ---------- */
 const luogoSpeciale=nome=>dati.luoghi.find(p=>p.speciale===nome);
 function cartaSpeciale(nome,iconaNome){
@@ -523,6 +546,7 @@ function home(){
   <div class="gruppo">
    ${rigaMenu('luoghi','#ff9500','I miei luoghi',dati.luoghi.length?dati.luoghi.length+' salvati · preferiti e cronologia':'Preferiti, cronologia e nuovi luoghi','id="mieiBtn"')}
    ${rigaMenu('esplora','#5856d6','Comuni e colonnine','Punti intorno a Nese','id="esploraBtn"')}
+   ${rigaMenu('pin','#248a3d','Aggiungi posto','Da ricerca, mappa o GPS','id="aggiungiHome"')}
   </div>
   <p class="secondo piccolo">Percorsi senza autostrade e tangenziali, max 45 km/h. Tutto il resto sta nelle Impostazioni, dall’ingranaggio in alto. ZTL e divieti non sono verificati automaticamente: controlla i cartelli.</p>`);
   document.querySelectorAll('[data-speciale]').forEach(b=>b.onclick=()=>impostaSpeciale(b.dataset.speciale));
@@ -534,6 +558,7 @@ function home(){
   $('confiniHome').onclick=confini;
   $('mieiBtn').onclick=mieiLuoghi;
   $('esploraBtn').onclick=esplora;
+  $('aggiungiHome').onclick=()=>modulo({lat:riferimento().lat,lon:riferimento().lon,icona:'pin',nome:'',categoria:'Altro'});
 }
 function impostaSpeciale(nome){
   const p=luogoSpeciale(nome);
@@ -553,14 +578,15 @@ function impostaSpeciale(nome){
 }
 function mieiLuoghi(){
   invalida();impostaAltezza(2);
-  const miei=dati.luoghi.filter(p=>!p.speciale),pref=dati.luoghi.filter(p=>p.preferito);
-  apri(`<div class="riga"><button id="indietro">‹ Indietro</button></div><h1>I miei luoghi</h1>
+  const miei=ordinaLuoghi(dati.luoghi.filter(p=>!p.speciale)),pref=ordinaLuoghi(dati.luoghi.filter(p=>p.preferito));
+  apri(`<div class="riga"><button id="indietro">‹ Indietro</button></div><h1>I miei luoghi</h1><button id="aggiungiPosto" class="avviaGrande" style="margin:10px 0">＋ Aggiungi posto</button>
   ${pref.length?`<div class="sezTitolo">Preferiti</div><div class="gruppo">${pref.map(p=>rigaMenu(p.icona,'#ff9500','★ '+esc(p.nome),daNese(p),`data-luogo="${p.id}"`)).join('')}</div>`:''}
   <div class="sezTitolo">Luoghi salvati</div>
-  ${miei.length?`<div class="gruppo">${miei.map(p=>rigaMenu(p.icona,'#007aff',esc(p.nome),daNese(p)+(p.note?' · '+esc(p.note):''),`data-luogo="${p.id}"`)).join('')}</div>`:'<p class="secondo">Nessun luogo salvato.</p>'}
+  ${miei.length?`<div class="gruppo">${miei.map(p=>rigaMenu(p.icona,'#007aff',esc(p.nome),[p.categoria&&p.categoria!=='Altro'?p.categoria:'',distTxt(distDaRif(p))+(posizioneGPS?' da te':' da Nese'),p.usi?p.usi+' utilizzi':'',p.note||''].filter(Boolean).join(' · '),`data-luogo="${p.id}"`)).join('')}</div>`:'<p class="secondo">Nessun luogo salvato.</p>'}
   <div class="sezTitolo">Aggiungi</div>
   <div class="gruppo">
-   ${rigaMenu('pin','#248a3d','Tocca sulla mappa','','id="nuovoMappa"')}
+   ${rigaMenu('esplora','#007aff','Cerca un posto','','id="nuovoCerca"')}
+   ${rigaMenu('pin','#248a3d','Tocca o tieni premuta la mappa','','id="nuovoMappa"')}
    ${rigaMenu('percorso','#5856d6','Dalla posizione GPS','','id="nuovoGps"')}
   </div>
   ${dati.cronologia.length?`<div class="sezTitolo">Ultimi percorsi</div><div class="gruppo">${dati.cronologia.slice(0,5).map((c,i)=>`<div class="riga" style="margin:0;padding:4px 8px"><button class="voce" data-cron="${i}" style="flex:1;border:0"><span><b>${esc(c.daNome)}${c.tappe&&c.tappe.length?' → '+c.tappe.map(t=>esc(t.nome)).join(' → '):''} → ${esc(c.aNome)}</b><br><span class="secondo piccolo">${c.km?distTxt(c.km):''}</span></span></button><button data-cron-del="${i}" aria-label="Elimina percorso dalla cronologia">✕</button></div>`).join('')}</div>
@@ -570,6 +596,8 @@ function mieiLuoghi(){
   document.querySelectorAll('[data-cron]').forEach(b=>b.onclick=()=>{const c=dati.cronologia[+b.dataset.cron];partenza={...c.da};arrivo={...c.a};tappe=(c.tappe||[]).map(t=>({...t}));calcola()});
   document.querySelectorAll('[data-cron-del]').forEach(b=>b.onclick=()=>{dati.cronologia.splice(+b.dataset.cronDel,1);salva();mieiLuoghi()});
   if($('cronSvuota'))$('cronSvuota').onclick=()=>{dati.cronologia=[];salva();mieiLuoghi()};
+  $('aggiungiPosto').onclick=()=>modulo({lat:riferimento().lat,lon:riferimento().lon,icona:'pin',nome:'',categoria:'Altro'});
+  $('nuovoCerca').onclick=()=>{impostaAltezza(0);$('q').focus();stato('Cerca il posto, poi tocca “Salva nei miei luoghi”')};
   $('nuovoMappa').onclick=()=>{aggiungi=true;stato('Tocca la mappa per il nuovo luogo');impostaAltezza(0)};
   $('nuovoGps').onclick=()=>{vuoleSalvaGps=true;$('io').click()};
 }
@@ -582,6 +610,7 @@ function esplora(){
    ${rigaMenu('comuni','#5856d6','Comuni di riferimento',COMUNI.length+' comuni intorno a Nese','data-cat="Comuni"')}
    ${rigaMenu('colonnina','#af52de','Colonnine','Con presa per la Ami','data-cat="Colonnine"')}
    ${rigaMenu('luoghi','#ff9500','I miei luoghi','','data-cat="Miei"')}
+   ${rigaMenu('pin','#248a3d','Aggiungi posto','Tocca la mappa, cerca o usa il GPS','id="aggiungiEsplora"')}
   </div>
   <p class="secondo piccolo">I cerchi numerati sulla mappa raggruppano punti vicini: toccali per zoomare. I pin piccoli sono i comuni di riferimento.</p>
   <div class="sezTitolo">Distanza da Nese (linea d’aria)</div>
@@ -589,6 +618,7 @@ function esplora(){
    ${[0,10,25,45].map(v=>`<option value="${v}" ${raggio===v?'selected':''}>${v?v+' km':'ogni distanza'}</option>`).join('')}</select></span></div></div>`);
   $('indietro').onclick=home;
   document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>mostraCategoria(b.dataset.cat));
+  $('aggiungiEsplora').onclick=mieiLuoghi;
   $('selRaggio').onchange=e=>{raggio=+e.target.value;disegna();elenco(visibili(),'Punti entro '+(raggio?raggio+' km':'ogni distanza')+' da Nese',esplora)};
 }
 async function mostraCategoria(c){
@@ -663,6 +693,8 @@ function modulo(p,daImpostare){
   <form id="f">
   <input type="text" id="n" placeholder="Nome" required value="${esc(p.nome||'')}">
   <textarea id="d" placeholder="Note">${esc(p.note||'')}</textarea>
+  <label>Categoria <select id="categoria">${['Casa','Lavoro','Scuola','Amici','Ricarga','Altro'].map(c=>`<option value="${c}" ${(p.categoria||(p.speciale||'Altro'))===c?'selected':''}>${c}</option>`).join('')}</select></label>
+  <label style="display:flex;margin:8px 0"><input type="checkbox" id="preferito" ${p.preferito?'checked':''}> Preferito</label>
   <label>Icona <select id="ic">${Object.keys(ICONE).map(k=>`<option value="${k}" ${p.icona===k?'selected':''}>${k}</option>`).join('')}</select></label>
   <div class="riga"><label>Latitudine <input type="number" id="la" step="0.00001" value="${daImpostare?'':p.lat}" placeholder="da impostare"></label><label>Longitudine <input type="number" id="lo" step="0.00001" value="${daImpostare?'':p.lon}" placeholder="da impostare"></label></div>
   <input type="text" id="ft" placeholder="Link foto https (facoltativo)" value="${esc(p.foto||'')}">
@@ -674,7 +706,11 @@ function modulo(p,daImpostare){
     const lat=+$('la').value,lon=+$('lo').value;
     if(!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return stato('Coordinate non valide: cerca il posto, tocca la mappa o usa il GPS');
     if(p.speciale&&Math.abs(lat-NESE.lat)<0.00005&&Math.abs(lon-NESE.lon)<0.00005)return stato(p.speciale+' è ancora sulle coordinate di Nese: scegli il posto vero prima di salvare');
-    const nuovo={...p,nome:$('n').value.trim(),note:$('d').value,icona:$('ic').value,foto:$('ft').value,lat,lon};
+    const categoria=$('categoria').value;
+    const iconaCat={Casa:'casa',Lavoro:'lavoro',Scuola:'scuola',Amici:'cuore',Ricarga:'colonnina',Altro:'pin'}[categoria];
+    const nuovo={...p,nome:$('n').value.trim(),note:$('d').value,categoria,preferito:$('preferito').checked,icona:$('ic').value==='pin'?iconaCat:$('ic').value,foto:$('ft').value,lat,lon};
+    const gia=dati.luoghi.find(x=>x.id!==p.id&&map.distance([x.lat,x.lon],[lat,lon])<50);
+    if(gia&&!nuovo.speciale){stato('Posto già salvato: “'+gia.nome+'” è a meno di 50 m');scheda(gia);return}
     if(!p.id){nuovo.id='m'+Date.now();nuovo.cat='Miei';dati.luoghi.push(nuovo)}
     else if(dati.luoghi.some(x=>x.id===p.id))dati.luoghi=dati.luoghi.map(x=>x.id===p.id?nuovo:x);
     else if(p.cat==='Ricerca'||p.cat==='Colonnine'){nuovo.id='m'+Date.now();nuovo.cat='Miei';dati.luoghi.push(nuovo)}
@@ -684,8 +720,18 @@ function modulo(p,daImpostare){
   };
 }
 let aggiungi=false,vuoleSalvaGps=false,vuoleGps=false,pendingSpeciale=null;
-map.on('contextmenu',e=>modulo({lat:e.latlng.lat,lon:e.latlng.lng,icona:pendingSpeciale==='Casa'?'casa':pendingSpeciale==='Lavoro'?'lavoro':'pin',nome:pendingSpeciale||'',speciale:pendingSpeciale||undefined}));
-map.on('click',e=>{if(aggiungi)modulo({lat:e.latlng.lat,lon:e.latlng.lng,icona:pendingSpeciale==='Casa'?'casa':pendingSpeciale==='Lavoro'?'lavoro':'pin',nome:pendingSpeciale||'',speciale:pendingSpeciale||undefined})});
+async function moduloDaCoordinate(lat,lon){
+  let nome=pendingSpeciale||'',nota='';
+  if(!nome&&navigator.onLine){try{const d=await rete('https://photon.komoot.io/reverse?lat='+lat+'&lon='+lon,{},10,'Cerco il nome del posto');
+    const x=d.features&&d.features[0]&&d.features[0].properties;
+    if(x){nome=x.name||[x.street,x.housenumber].filter(Boolean).join(' ')||x.city||'';nota=[x.street,x.housenumber,x.city,x.state].filter(Boolean).join(' ')}}catch(e){}}
+  modulo({lat,lon,icona:pendingSpeciale==='Casa'?'casa':pendingSpeciale==='Lavoro'?'lavoro':'pin',nome:nome||'Posto '+lat.toFixed(5)+', '+lon.toFixed(5),note:nota,categoria:pendingSpeciale||'Altro',speciale:pendingSpeciale||undefined});
+}
+map.on('contextmenu',e=>moduloDaCoordinate(e.latlng.lat,e.latlng.lng));
+map.on('click',e=>{if(aggiungi)moduloDaCoordinate(e.latlng.lat,e.latlng.lng)});
+let timerLungo=null,puntoLungo=null;
+map.getContainer().addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0],r=map.getContainer().getBoundingClientRect();puntoLungo=map.containerPointToLatLng([t.clientX-r.left,t.clientY-r.top]);clearTimeout(timerLungo);timerLungo=setTimeout(()=>{if(puntoLungo)moduloDaCoordinate(puntoLungo.lat,puntoLungo.lng)},650)},{passive:true});
+['touchend','touchmove','touchcancel'].forEach(ev=>map.getContainer().addEventListener(ev,()=>clearTimeout(timerLungo),{passive:true}));
 
 /* ---------- colonnine ---------- */
 const presaTipo=t=>{if(!t)return'ignota';
@@ -888,8 +934,9 @@ async function calcola(inMarcia,escludi){
     }
     disegnaRotta(!riprendi);
     const chiaveCron=(d,t,aa)=>[d.nome,...t.map(x=>x.nome+'@'+x.lat.toFixed(4)+','+x.lon.toFixed(4)),aa.nome].join('>');
-    dati.cronologia=[{da:{...da},daNome:da.nome,a:{...a},aNome:a.nome,tappe:tappe.map(t=>({...t})),km:rotta.km},
-      ...dati.cronologia.filter(c=>chiaveCron(c.da,c.tappe||[],c.a)!==chiaveCron(da,tappe,a))].slice(0,8);
+    segnaUso(a);registraRicerca(a);
+    dati.cronologia=[{da:{...da},daNome:da.nome,a:{...a},aNome:a.nome,tappe:tappe.map(t=>({...t})),km:rotta.km,quando:Date.now()},
+      ...dati.cronologia.filter(c=>chiaveCron(c.da,c.tappe||[],c.a)!==chiaveCron(da,tappe,a))].slice(0,20);
     salva();pannello();
     if(avviaDopoCalcolo==='3d'){avviaDopoCalcolo=null;setTimeout(()=>avvia(),60)}
     if(riprendi)avvia();
@@ -1131,31 +1178,94 @@ async function confini(){
   }catch(e){apri(`<h1>Confini di autonomia</h1><p>Calcolo non riuscito: ${esc(e.message)}</p><div class="riga"><button id="rip">Riprova</button><button id="indietro">Indietro</button></div>`);$('rip').onclick=confini;$('indietro').onclick=home}
 }
 
-/* ---------- ricerca Photon limitata alla zona ---------- */
-let timerRic=0;
+/* ---------- ricerca: suggerimenti grandi sotto la barra + cronologia ---------- */
+let timerRic=0,suggLista=[],suggAperta=false;
 function elenco(lista,titolo,indietro){
   apri((indietro?'<div class="riga"><button id="indietro">‹ Indietro</button></div>':'')+`<h1>${esc(titolo)}</h1>`+(lista.length?'<div class="gruppo">'+lista.map((p,i)=>rigaMenu(p.icona||'pin',p.cat==='Colonnine'?'#af52de':'#007aff',esc(p.nome),daNese(p)+(p.note?' · '+esc(p.note):''),`data-ris="${i}"`)).join('')+'</div>':'<p class="secondo">Nessun risultato.</p>'));
   if(indietro)$('indietro').onclick=indietro;
-  document.querySelectorAll('[data-ris]').forEach(b=>b.onclick=()=>{arrivo=lista[+b.dataset.ris];calcola()}); /* un tocco: subito percorso con Avvia in cima */
+  document.querySelectorAll('[data-ris]').forEach(b=>b.onclick=()=>{arrivo=lista[+b.dataset.ris];registraRicerca(arrivo);calcola()});
 }
+const normRic=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function evidenzia(nome,t){
+  const n=String(nome||''),i=normRic(n).indexOf(normRic(t));
+  return i<0?esc(n):esc(n.slice(0,i))+'<mark>'+esc(n.slice(i,i+t.length))+'</mark>'+esc(n.slice(i+t.length));
+}
+const tipoSugg=p=>p.cat==='Miei'?['★','#ff9500','Posto salvato']:p.cat==='Colonnine'?['⚡','#af52de','Colonnina']:p.cat==='Comuni'?['⌂','#5856d6','Paese']:p.cat==='Cronologia'?['◷','#8e8e93','Ricerca recente']:['⌖','#007aff',p.tipo||'Posto'];
+function rigaSugg(p,t,extra='',idx){
+  const [ic,col,tipo]=tipoSugg(p),d=distDaRif(p);
+  return `<div style="display:flex;align-items:center"><button class="suggRiga" data-sugg="${idx==null?suggLista.length:idx}" role="option" style="flex:1;min-width:0">
+   <span class="ic" style="background:${col}">${ic}</span>
+   <span style="min-width:0"><span class="nome">${evidenzia(p.nome,t)}</span>
+   <span class="sotto">${esc([tipo,p.sotto||p.note||''].filter(Boolean).join(' · '))}</span></span>
+   <span class="dist">${distTxt(d)}<br><small>${posizioneGPS?'da te':'da Nese'}</small></span></button>${extra}</div>`;
+}
+function mostraSugg(html){const b=$('suggerimenti');b.innerHTML=html;b.classList.add('aperto');suggAperta=true;impostaAltezza(0);
+  b.querySelectorAll('[data-sugg]').forEach(el=>el.onclick=()=>{const p=suggLista[+el.dataset.sugg];chiudiSugg();$('q').value=p.nome;$('qx').hidden=false;testo=p.nome.toLowerCase();registraRicerca(p);arrivo=p;calcola()});
+}
+function chiudiSugg(){$('suggerimenti').classList.remove('aperto');suggAperta=false}
+function localiRicerca(t){
+  const nt=normRic(t),visti=new Set(),out=[];
+  const aggiungi=(p,bonus)=>{const k=chiaveRicerca(p);if(visti.has(k))return;visti.add(k);
+    const nome=normRic(p.nome),testoP=normRic(p.nome+' '+(p.note||'')+' '+(p.categoria||''));
+    if(!testoP.includes(nt))return;
+    out.push({...p,_score:(nome.startsWith(nt)?0:nome.includes(nt)?1:2)*1000+distDaRif(p)-bonus-(p.preferito?30:0)-Math.min(20,(+p.usi||0)*2)})};
+  ordinaLuoghi(dati.luoghi).forEach(p=>aggiungi(p,80));
+  (dati.ricerche||[]).forEach((r,i)=>aggiungi({...r.posto,cat:'Cronologia'},50-i));
+  COMUNI.forEach(p=>aggiungi(p,20));
+  colonnine.forEach(p=>aggiungi(p,0));
+  return out.sort((a,b)=>a._score-b._score).slice(0,8);
+}
+function suggerimentiVuoti(){
+  suggLista=[];
+  if((dati.ricerche||[]).length){
+    let html='<div class="suggTitolo">Ricerche recenti</div>';
+    dati.ricerche.forEach((r,i)=>{const p={...r.posto,cat:'Cronologia',sotto:r.quando?new Date(r.quando).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):''};
+      html+=rigaSugg(p,'',`<button class="suggX" data-ric-del="${i}" aria-label="Rimuovi ${esc(p.nome)} dalla cronologia">✕</button>`);suggLista.push(p)});
+    html+='<button class="suggRiga" id="ricCancella"><span class="ic" style="background:#ff3b30">✕</span><span><span class="nome" style="color:var(--rosso)">Cancella cronologia</span></span></button>';
+    mostraSugg(html);
+    document.querySelectorAll('[data-ric-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();dati.ricerche.splice(+b.dataset.ricDel,1);salva();suggerimentiVuoti()});
+    $('ricCancella').onclick=()=>{dati.ricerche=[];salva();suggerimentiVuoti()};
+    return;
+  }
+  const utili=[];
+  const casa=luogoSpeciale('Casa'),lavoro=luogoSpeciale('Lavoro');
+  if(casa)utili.push(casa);if(lavoro)utili.push(lavoro);
+  utili.push(...[...COMUNI].sort((a,b)=>distDaRif(a)-distDaRif(b)).slice(0,4));
+  let html='<div class="suggTitolo">Dove vuoi andare?</div>';
+  utili.forEach(p=>{html+=rigaSugg(p,'');suggLista.push(p)});
+  html+='<button class="suggRiga" id="suggVicina"><span class="ic" style="background:#af52de">⚡</span><span><span class="nome">Colonnina più vicina</span><span class="sotto">Presa adatta alla Ami</span></span></button>';
+  mostraSugg(html);$('suggVicina').onclick=()=>{chiudiSugg();colonninaPiuVicina()};
+}
+$('q').addEventListener('focus',()=>{if(!$('q').value.trim())suggerimentiVuoti()});
 $('q').addEventListener('input',()=>{
-  clearTimeout(timerRic);testo=$('q').value.trim().toLowerCase();const mio=++giro,inizioVista=vistaSeq;
-  $('qx').hidden=!testo;scelto=null;disegna();
-  if(!testo){home();return}
-  const locali=visibili(),t=testo;elenco(locali,'Risultati');
-  if(t.length<3||!navigator.onLine)return;
+  clearTimeout(timerRic);const t=$('q').value.trim();testo=t.toLowerCase();const mio=++giro;
+  $('qx').hidden=!t;scelto=null;disegna();
+  if(!t){suggerimentiVuoti();return}
+  const locali=localiRicerca(t);suggLista=[...locali];
+  mostraSugg(locali.length?'<div class="suggTitolo">Risultati</div>'+locali.map((p,i)=>rigaSugg(p,t,'',i)).join(''):'<div class="suggVuoto">Cerco “'+esc(t)+'”…</div>');
+  if(t.length<2||!navigator.onLine)return;
   timerRic=setTimeout(async()=>{
     try{
-      const d=await rete('https://photon.komoot.io/api/?limit=6&lat=45.7385&lon=9.729&bbox=8.9,45.2,10.6,46.2&q='+encodeURIComponent(t),{},15,'Cerco');
-      if(mio!==giro||inizioVista!==vistaSeq)return;
-      const remoti=d.features.map((f,i)=>{const x=f.properties;return{id:'r'+i,cat:'Ricerca',icona:'pin',nome:x.name||x.street||t,
-        note:[x.street,x.housenumber,x.city,x.state].filter(Boolean).join(' '),lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]}})
-        .filter(p=>map.distance([p.lat,p.lon],[NESE.lat,NESE.lon])<90000);
-      elenco(locali.concat(remoti),'Risultati');
-    }catch(e){if(mio===giro&&inizioVista===vistaSeq)stato('Ricerca online non disponibile: mostro solo i punti salvati')}
-  },350);
+      const rif=riferimento();
+      const d=await rete('https://photon.komoot.io/api/?limit=8&lat='+rif.lat+'&lon='+rif.lon+'&bbox=8.9,45.2,10.6,46.2&q='+encodeURIComponent(t),{},15,'Cerco');
+      if(mio!==giro||$('q').value.trim()!==t)return;
+      const visti=new Set(locali.map(chiaveRicerca));
+      const remoti=d.features.map((f,i)=>{const x=f.properties||{};
+        const via=[x.street,x.housenumber].filter(Boolean).join(' ');
+        return{id:'r'+i+'-'+f.geometry.coordinates.join(','),cat:'Ricerca',icona:'pin',
+          nome:x.name||via||x.city||t,tipo:x.type==='city'||x.type==='town'||x.type==='village'?'Paese':via?'Via':'Posto',
+          sotto:[via&&x.name?via:'',x.city,x.county,x.state].filter(Boolean).join(' · '),
+          note:[via,x.city,x.state].filter(Boolean).join(' '),lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1]}})
+        .filter(p=>distDaRif(p)<90&&!visti.has(chiaveRicerca(p)))
+        .sort((a,b)=>distDaRif(a)-distDaRif(b)).slice(0,6);
+      suggLista=[...locali,...remoti];
+      mostraSugg(suggLista.length?'<div class="suggTitolo">Risultati</div>'+suggLista.map((p,i)=>rigaSugg(p,t,'',i)).join(''):'<div class="suggVuoto">Nessun posto trovato per “'+esc(t)+'”.</div>');
+    }catch(e){if(mio===giro&&!locali.length)mostraSugg('<div class="suggVuoto">Ricerca online non disponibile: prova un paese o un luogo salvato.</div>')}
+  },250);
 });
-$('qx').onclick=()=>{$('q').value='';testo='';$('qx').hidden=true;clearTimeout(timerRic);home()};
+$('qx').onclick=()=>{$('q').value='';testo='';$('qx').hidden=true;clearTimeout(timerRic);giro++;chiudiSugg();home()};
+document.addEventListener('pointerdown',e=>{if(suggAperta&&!e.target.closest('#cerca')&&!e.target.closest('#suggerimenti'))chiudiSugg()});
+$('q').addEventListener('keydown',e=>{if(e.key==='Escape')chiudiSugg()});
 
 /* ---------- impostazioni e dati ---------- */
 const valido=p=>p&&typeof p.nome==='string'&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
@@ -1188,6 +1298,7 @@ function impostazioni(){
       if(d.profilo)dati.profilo={nome:String(d.profilo.nome||'').slice(0,40),cognome:String(d.profilo.cognome||'').slice(0,40)};
       if(d.voce)dati.voce={...dati.voce,...d.voce};
       if(Array.isArray(d.segnalazioni))dati.segnalazioni=d.segnalazioni;
+      if(Array.isArray(d.ricerche))dati.ricerche=d.ricerche.filter(r=>r&&valido(r.posto)).slice(0,20);
       if(typeof d.guida3d==='boolean')dati.guida3d=d.guida3d;
       if(typeof d.qualitaRidotta==='boolean')dati.qualitaRidotta=d.qualitaRidotta;
       if(Array.isArray(d.tolti))dati.tolti=[...new Set([...dati.tolti,...d.tolti])];
