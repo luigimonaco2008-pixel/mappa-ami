@@ -1,0 +1,26 @@
+{
+  "name": "Mappa Ami",
+  "short_name": "Mappa Ami",
+  "description": "Percorsi senza autostrade per Citroën Ami, batteria e colonnine",
+  "lang": "it",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#248a3d",
+  "theme_color": "#248a3d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
