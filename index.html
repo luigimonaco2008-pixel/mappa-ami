@@ -1710,68 +1710,113 @@ function creaSpriteAmi(){
     if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw||4;x.stroke()}};
   const ellisse=(cx,cy,rx,ry,fill)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
     x.fillStyle=fill;x.fill()};
+  /* ruota Ami della foto: nera, 5 aperture a pentagono con bordo bianco */
+  const ruota=(cx,cy,r)=>{
+    cerchio(cx,cy,r,'#14171c');cerchio(cx,cy,r*.82,'#1d2129');
+    for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;
+      const px=cx+Math.cos(a)*r*.48,py=cy+Math.sin(a)*r*.48,pr=r*.30;
+      x.beginPath();
+      for(let k=0;k<5;k++){const aa=a+Math.PI/2+k*Math.PI*2/5;
+        const vx=px+Math.cos(aa)*pr,vy=py+Math.sin(aa)*pr;
+        k?x.lineTo(vx,vy):x.moveTo(vx,vy)}
+      x.closePath();x.fillStyle='#101318';x.fill();
+      x.strokeStyle='#e8eef4';x.lineWidth=Math.max(4,r*.11);x.lineJoin='round';x.stroke();}
+    cerchio(cx,cy,r*.13,'#2a303a');
+  };
   /* ombra ellittica morbida */
-  x.save();x.translate(256,438);x.scale(1,.22);
-  const ombra=x.createRadialGradient(0,0,20,0,0,190);
-  ombra.addColorStop(0,'rgba(16,22,38,.42)');ombra.addColorStop(.65,'rgba(16,22,38,.22)');
+  x.save();x.translate(258,446);x.scale(1,.20);
+  const ombra=x.createRadialGradient(0,0,20,0,0,198);
+  ombra.addColorStop(0,'rgba(16,22,38,.44)');ombra.addColorStop(.65,'rgba(16,22,38,.22)');
   ombra.addColorStop(1,'rgba(16,22,38,0)');x.fillStyle=ombra;
-  x.beginPath();x.arc(0,0,190,0,Math.PI*2);x.fill();x.restore();
-  /* fianco destro (prospettiva 3/4) */
-  pol([[352,218],[430,252],[430,388],[352,408]]);x.fillStyle=grad(352,218,430,408,
-    [[0,'#93a9bd'],[.55,'#a9bfd1'],[1,'#8299ad']]);x.fill();
-  x.strokeStyle='rgba(43,55,72,.55)';x.lineWidth=4;x.stroke();
-  /* abitacolo fianco + finestrino laterale */
-  pol([[338,104],[412,136],[412,246],[338,232]]);x.fillStyle='#202936';x.fill();x.stroke();
-  pol([[350,122],[398,143],[398,226],[350,218]]);x.fillStyle=grad(350,122,398,226,
-    [[0,'#435a72'],[.5,'#26364a'],[1,'#182335']]);x.fill();
-  /* ruota laterale destra, dietro il passaruota */
-  cerchio(398,392,43,'#151922');cerchio(398,392,25,'#788797');cerchio(398,392,17,'#202936');
-  x.strokeStyle='#ff6a00';x.lineWidth=7;
-  for(let i=0;i<5;i++){const a=i*Math.PI*2/5-.5;x.beginPath();
-    x.moveTo(398+Math.cos(a)*6,392+Math.sin(a)*6);
-    x.lineTo(398+Math.cos(a)*20,392+Math.sin(a)*20);x.stroke()}
-  cerchio(398,392,6,'#d7e1ea');
-  /* corpo posteriore squadrato, angoli arrotondati */
-  rr(92,205,268,208,34);x.fillStyle=grad(92,205,360,413,
-    [[0,'#c7d7e5'],[.45,'#aec3d5'],[1,'#8fa8bc']]);x.fill();
-  x.strokeStyle='rgba(43,55,72,.6)';x.lineWidth=5;x.stroke();
-  /* abitacolo posteriore: montanti scuri, lunotto, tetto */
-  rr(116,92,232,142,30);x.fillStyle='#202936';x.fill();x.stroke();
-  rr(138,112,188,96,20);x.fillStyle=grad(138,112,326,208,
-    [[0,'#4a617b'],[.45,'#27374c'],[1,'#162132']]);x.fill();
-  x.save();rr(138,112,188,96,20);x.clip();
-  pol([[158,208],[238,112],[286,112],[206,208]]);x.fillStyle='rgba(255,255,255,.16)';x.fill();x.restore();
-  /* tetto scuro con bordo superiore in prospettiva */
-  pol([[116,104],[150,76],[386,104],[412,136],[338,108],[142,92]]);
-  x.fillStyle=grad(116,76,412,136,[[0,'#39434f'],[1,'#1d242f']]);x.fill();x.stroke();
-  /* fascia e paraurti inferiori */
-  rr(104,356,244,48,18);x.fillStyle=grad(104,356,348,404,[[0,'#39434f'],[1,'#202936']]);x.fill();
-  pol([[352,360],[430,344],[430,388],[352,408]]);x.fillStyle='#2b333f';x.fill();
-  /* linea porta/accento arancione sul fianco */
-  x.strokeStyle='rgba(43,55,72,.5)';x.lineWidth=4;x.beginPath();
-  x.moveTo(372,258);x.lineTo(372,372);x.stroke();
-  x.strokeStyle='#ff6a00';x.lineWidth=8;x.lineCap='round';x.beginPath();
-  x.moveTo(380,330);x.lineTo(420,318);x.stroke();
-  rr(382,282,30,10,5);x.fillStyle='#202936';x.fill(); /* maniglia */
-  /* luci posteriori rotonde + indicatori arancioni */
-  [[142,282],[318,282]].forEach(([cx,cy])=>{
-    cerchio(cx,cy,27,'#202936');cerchio(cx,cy,21,'#d7263d');
-    cerchio(cx-6,cy-7,7,'rgba(255,255,255,.75)');});
-  [[104,282],[356,282]].forEach(([cx,cy])=>{cerchio(cx,cy,13,'#202936');cerchio(cx,cy,9,'#ff7a1a')});
-  /* targa vuota, nessun numero */
-  rr(196,318,72,34,7);x.fillStyle='#eef3f7';x.fill();
+  x.beginPath();x.arc(0,0,198,0,Math.PI*2);x.fill();x.restore();
+
+  /* ===== FIANCO DESTRO (prospettiva 3/4, come foto) ===== */
+  /* carrozzeria fianco azzurro-grigia opaca */
+  pol([[338,196],[448,238],[448,392],[338,414]]);
+  x.fillStyle=grad(338,196,448,414,[[0,'#a7bccf'],[.55,'#9db2c6'],[1,'#87a0b6']]);x.fill();
+  x.strokeStyle='rgba(52,66,82,.55)';x.lineWidth=4;x.lineJoin='round';x.stroke();
+  /* abitacolo fianco: cornice nera spessa + vetro laterale */
+  pol([[330,86],[438,122],[438,244],[330,206]]);
+  x.fillStyle='#15181e';x.fill();x.stroke();
+  pol([[348,112],[424,138],[424,228],[348,202]]);
+  x.fillStyle=grad(348,112,424,228,[[0,'#7d97ad'],[.45,'#42566b'],[1,'#27384b']]);x.fill();
+  x.save();pol([[348,112],[424,138],[424,228],[348,202]]);x.clip();
+  pol([[360,228],[404,120],[424,128],[386,228]]);x.fillStyle='rgba(255,255,255,.20)';x.fill();
+  x.restore();
+  /* montante centrale nero sul vetro laterale */
+  x.strokeStyle='#15181e';x.lineWidth=10;x.beginPath();x.moveTo(386,124);x.lineTo(386,216);x.stroke();
+  /* linea portiera + puntino rosso maniglia (come foto) */
+  x.strokeStyle='rgba(52,66,82,.55)';x.lineWidth=4;x.beginPath();
+  x.moveTo(362,222);x.lineTo(362,398);x.stroke();
+  x.beginPath();x.moveTo(362,398);x.lineTo(438,382);x.stroke();
+  cerchio(380,268,9,'#e11d2e');
+  /* presa/vent laterale bassa con freccette */
+  rr(392,340,38,24,7);x.fillStyle='#20262f';x.fill();
+  rr(398,348,26,8,4);x.fillStyle='#c9d6e2';x.fill();
+  x.strokeStyle='rgba(235,242,248,.85)';x.lineWidth=4;x.lineCap='round';
+  for(let i=0;i<3;i++){x.beginPath();x.moveTo(398+i*12,382);x.lineTo(406+i*12,374);x.stroke()}
+  /* specchietto tondo */
+  x.strokeStyle='#20262f';x.lineWidth=6;x.beginPath();x.moveTo(434,210);x.lineTo(456,202);x.stroke();
+  cerchio(464,200,17,'#20262f');cerchio(464,200,12,'#8fb0c9');
+  cerchio(459,195,4,'rgba(255,255,255,.8)');
+  /* passaruota + ruota anteriore laterale */
+  ellisse(420,402,42,46,'#20262f');ruota(420,402,38);
+
+  /* ===== CODA ===== */
+  /* corpo posteriore azzurro-grigio, squadrato con angoli morbidi */
+  rr(78,192,272,226,36);
+  x.fillStyle=grad(78,192,350,418,[[0,'#b3c5d6'],[.5,'#a2b7ca'],[1,'#8ba3b9']]);x.fill();
+  x.strokeStyle='rgba(52,66,82,.6)';x.lineWidth=5;x.stroke();
+  /* cornice tetto/abitacolo NERA spessa */
+  pol([[104,196],[122,84],[338,84],[356,196]]);
+  x.fillStyle=grad(104,84,356,196,[[0,'#262b33'],[1,'#12151b']]);x.fill();
+  x.strokeStyle='rgba(10,12,16,.8)';x.lineWidth=5;x.lineJoin='round';x.stroke();
+  /* tetto nero in prospettiva verso il fianco */
+  pol([[122,84],[168,58],[430,96],[438,122],[338,84]]);
+  x.fillStyle=grad(122,58,438,122,[[0,'#31363f'],[1,'#191d24']]);x.fill();x.stroke();
+  /* grande lunotto posteriore inclinato, riflesso azzurro cielo */
+  pol([[134,182],[146,106],[316,106],[328,182]]);
+  x.fillStyle=grad(134,106,328,182,[[0,'#b9d2e4'],[.35,'#7fa3bd'],[.7,'#4d687f'],[1,'#33485e']]);x.fill();
+  x.strokeStyle='#0e1116';x.lineWidth=6;x.lineJoin='round';x.stroke();
+  x.save();pol([[134,182],[146,106],[316,106],[328,182]]);x.clip();
+  pol([[150,182],[222,106],[262,106],[196,182]]);x.fillStyle='rgba(255,255,255,.38)';x.fill();
+  pol([[248,182],[296,106],[316,106],[272,182]]);x.fillStyle='rgba(255,255,255,.18)';x.fill();
+  /* sedili appena visibili dietro il vetro */
+  rr(176,140,44,42,12);x.fillStyle='rgba(24,32,44,.55)';x.fill();
+  rr(248,140,44,42,12);x.fillStyle='rgba(24,32,44,.55)';x.fill();
+  x.restore();
+  /* fascia coda sotto lunotto con incavi fari */
+  rr(96,204,236,52,24);
+  x.fillStyle=grad(96,204,332,256,[[0,'#aebfd1'],[1,'#96adc1']]);x.fill();
+  x.strokeStyle='rgba(52,66,82,.35)';x.lineWidth=3;x.stroke();
+  /* due piccoli fari tondi chiari in alto agli angoli coda */
+  [[122,230],[306,230]].forEach(([cx,cy])=>{
+    cerchio(cx,cy,17,'#7e95ab');cerchio(cx,cy,13,'#e9f1f7');
+    cerchio(cx-4,cy-4,4,'#ffffff');});
+  /* logo chevron Citroën al centro coda */
+  x.strokeStyle='#eef4f9';x.lineWidth=9;x.lineCap='round';x.lineJoin='round';
+  x.beginPath();x.moveTo(192,238);x.lineTo(214,218);x.lineTo(236,238);x.stroke();
+  x.beginPath();x.moveTo(192,254);x.lineTo(214,234);x.lineTo(236,254);x.stroke();
+  x.strokeStyle='rgba(52,66,82,.45)';x.lineWidth=2;
+  x.beginPath();x.moveTo(192,242);x.lineTo(214,222);x.lineTo(236,242);x.stroke();
+  /* due grandi luci posteriori rosse tonde incassate */
+  [[128,308],[300,308]].forEach(([cx,cy])=>{
+    rr(cx-34,cy-34,68,68,18);x.fillStyle='#8fa6ba';x.fill();
+    x.strokeStyle='rgba(52,66,82,.4)';x.lineWidth=3;x.stroke();
+    cerchio(cx,cy,26,'#7d0d18');cerchio(cx,cy,22,'#d91425');
+    cerchio(cx-7,cy-8,7,'rgba(255,255,255,.8)');});
+  /* paraurti posteriore: due blocchi laterali + targa vuota centrale */
+  rr(96,362,76,50,14);x.fillStyle=grad(96,362,172,412,[[0,'#9db2c6'],[1,'#8299ae']]);x.fill();
+  x.strokeStyle='rgba(52,66,82,.45)';x.lineWidth=3;x.stroke();
+  rr(256,362,76,50,14);x.fillStyle=grad(256,362,332,412,[[0,'#9db2c6'],[1,'#8299ae']]);x.fill();x.stroke();
+  rr(178,368,72,42,6);x.fillStyle='#f2f5f8';x.fill();
   x.strokeStyle='#71859c';x.lineWidth=4;x.stroke();
-  /* ruote posteriori */
-  [[132,410],[330,410]].forEach(([cx,cy])=>{
-    ellisse(cx,cy,34,38,'#151922');ellisse(cx,cy,19,22,'#788797');
-    x.strokeStyle='#ff6a00';x.lineWidth=6;
-    for(let i=0;i<3;i++){const a=i*Math.PI/3+.4;x.beginPath();
-      x.moveTo(cx-Math.cos(a)*14,cy-Math.sin(a)*16);
-      x.lineTo(cx+Math.cos(a)*14,cy+Math.sin(a)*16);x.stroke()}
-    cerchio(cx,cy,5,'#d7e1ea');});
-  /* riflesso carrozzeria */
-  x.save();rr(92,205,268,208,34);x.clip();
-  pol([[112,413],[210,205],[258,205],[160,413]]);x.fillStyle='rgba(255,255,255,.13)';x.fill();
+  /* ruote posteriori: sinistra appena visibile, destra grande sul fianco */
+  ellisse(118,418,30,34,'#14171c');
+  ellisse(330,414,46,50,'#20262f');ruota(330,414,42);
+  /* riflesso morbido carrozzeria coda */
+  x.save();rr(78,192,272,226,36);x.clip();
+  pol([[96,418],[176,192],[214,192],[140,418]]);x.fillStyle='rgba(255,255,255,.12)';x.fill();
   x.restore();
   return c;
 }
