@@ -1,8 +1,8 @@
 /* Mappa Ami service worker: app shell in cache, tile viste in cache runtime.
    Offline dichiarato: senza rete restano app, luoghi salvati e tile gia viste;
    percorsi, colonnine, meteo e ricerca richiedono internet. */
-const SHELL = 'mappa-ami-shell-v1';
-const TILE = 'ami-tile-v1';
+const SHELL = 'mappa-ami-shell-v2';
+const TILE = 'ami-tile-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -20,7 +20,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return; /* percorsi/colonnine POST: sempre rete */
-  const isTile = /basemaps\.cartocdn\.com|server\.arcgisonline\.com/.test(url.hostname);
+  const isTile = /basemaps\.cartocdn\.com|server\.arcgisonline\.com|tile\.openstreetmap\.org/.test(url.hostname);
   if (isTile) {
     e.respondWith(
       caches.open(TILE).then(async (cache) => {
