@@ -149,7 +149,7 @@ button.avviaGrande{width:100%;min-height:60px;font-size:20px;font-weight:800;bor
 
 /* --- Guida 3D (MapLibre, caricato solo all'ingresso; auto sprite canvas) --- */
 .g3AutoSprite{pointer-events:none;will-change:transform;line-height:0}
-.g3AutoSprite canvas{display:block;width:100%;height:auto}
+.g3AutoSprite canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 4px rgba(40,55,80,.45))}
 .g3PinSvg{width:46px;height:58px;filter:drop-shadow(0 5px 7px rgba(20,26,44,.4))}
 #guida3d{position:fixed;inset:0;z-index:2100;display:none;background:#aebbd6;font-family:-apple-system,system-ui,"SF Pro Text",sans-serif}
 body.guida3d #guida3d{display:block}
@@ -1642,7 +1642,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
    sprite e' identica e stabile su ogni dispositivo. Edifici/corsie/limiti
    solo se OpenStreetMap li dichiara. */
 const G3={pronto:false,caricamento:null,mappa:null,markerAuto:null,autoEl:null,autoPx:0,autoRot:null,centroAlberi:null,
-  attiva:false,segui:true,nordAlto:false,raf:0,ultimoFrame:0,pos:null,dir:0,zoom:18.6,vel:0,distSvolta:9999,
+  attiva:false,segui:true,nordAlto:false,raf:0,ultimoFrame:0,pos:null,dir:0,zoom:17.55,vel:0,distSvolta:9999,
   ultimoNav:null,sim:null,markerDest:null,aprendo:false,ultimoBatt:0,segSnap:null,progSnap:null,velSm:0,rollio:0,dirPrec:null,gpsAcc:0,ultimoPannello:0};
 function caricaRisorsa(url,tipo){
   return new Promise((ok,ko)=>{
@@ -1672,20 +1672,20 @@ function ricoloraStile3d(){
   const imposta=(id,prop,val)=>{try{if(m.getLayer(id))m.setPaintProperty(id,prop,val)}catch(e){}};
   m.getStyle().layers.forEach(l=>{
     const id=l.id;
-    if(l.type==='background')imposta(id,'background-color','#8798b8');
+    if(l.type==='background')imposta(id,'background-color','#eef1f6');
     else if(id==='natural_earth')imposta(id,'raster-opacity',0);
-    else if(id==='landcover_wood'||id==='park'){imposta(id,'fill-color','#3fa08f');imposta(id,'fill-opacity',.5)}
-    else if(/park|landcover|landuse/.test(id)&&l.type==='fill'){imposta(id,'fill-color','#7e92b4');imposta(id,'fill-opacity',.92)}
-    else if(/water/.test(id)&&l.type==='fill')imposta(id,'fill-color','#6fa3c4');
-    else if(/water/.test(id)&&l.type==='line')imposta(id,'line-color','#6fa3c4');
-    else if(id==='building'){imposta(id,'fill-color','#5d6b96');imposta(id,'fill-outline-color','#46537c')}
-    else if(id==='building-3d'){imposta(id,'fill-extrusion-color','#66739c');imposta(id,'fill-extrusion-opacity',.97);imposta(id,'fill-extrusion-vertical-gradient',true);imposta(id,'fill-extrusion-height',['min',['get','render_height'],20])}
-    else if(l.type==='line'&&/casing/.test(id)){imposta(id,'line-color','#2b3249');imposta(id,'line-width',['interpolate',['exponential',1.25],['zoom'],14,7,17,16,18.6,30,19.5,40])}
-    else if(l.type==='line'&&/(road|bridge|tunnel)_/.test(id)&&!/rail|path/.test(id)){imposta(id,'line-color','#454b5e');imposta(id,'line-width',['interpolate',['exponential',1.25],['zoom'],14,5,17,13,18.6,25,19.5,34])}
-    else if(l.type==='line'&&/path/.test(id))imposta(id,'line-color','#a8b2c8');
-    else if(l.type==='symbol'){imposta(id,'text-color','#2c3550');imposta(id,'text-halo-color','rgba(255,255,255,.85)');imposta(id,'text-halo-width',1.4)}
+    else if(id==='landcover_wood'||id==='park'){imposta(id,'fill-color','#bfe3d8');imposta(id,'fill-opacity',.65)}
+    else if(/park|landcover|landuse/.test(id)&&l.type==='fill'){imposta(id,'fill-color','#e8ecf3');imposta(id,'fill-opacity',.95)}
+    else if(/water/.test(id)&&l.type==='fill')imposta(id,'fill-color','#bcd9ea');
+    else if(/water/.test(id)&&l.type==='line')imposta(id,'line-color','#bcd9ea');
+    else if(id==='building'){imposta(id,'fill-color','#dfe5ee');imposta(id,'fill-outline-color','#c3ccd9')}
+    else if(id==='building-3d'){imposta(id,'fill-extrusion-color','#dfe5ee');imposta(id,'fill-extrusion-opacity',.97);imposta(id,'fill-extrusion-vertical-gradient',true);imposta(id,'fill-extrusion-height',['min',['get','render_height'],14])}
+    else if(l.type==='line'&&/casing/.test(id)){imposta(id,'line-color','#454e63');imposta(id,'line-width',['interpolate',['exponential',1.25],['zoom'],14,4,17,9,17.6,14,19,22])}
+    else if(l.type==='line'&&/(road|bridge|tunnel)_/.test(id)&&!/rail|path/.test(id)){imposta(id,'line-color','#5a6274');imposta(id,'line-width',['interpolate',['exponential',1.25],['zoom'],14,3,17,7,17.6,11,19,18])}
+    else if(l.type==='line'&&/path/.test(id))imposta(id,'line-color','#c9d1de');
+    else if(l.type==='symbol'){imposta(id,'text-color','#4a5468');imposta(id,'text-halo-color','rgba(255,255,255,.85)');imposta(id,'text-halo-width',1.4)}
   });
-  try{m.setSky({'sky-color':'#93a7c9','horizon-color':'#c3cfe4','fog-color':'#a9b8d2','sky-horizon-blend':.65,'horizon-fog-blend':.65,'fog-ground-blend':.45,'atmosphere-blend':.75})}catch(e){}
+  try{m.setSky({'sky-color':'#dfe9f5','horizon-color':'#f2f5fa','fog-color':'#eef1f6','sky-horizon-blend':.65,'horizon-fog-blend':.65,'fog-ground-blend':.45,'atmosphere-blend':.75})}catch(e){}
   try{m.setLight({anchor:'viewport',color:'#ffffff',intensity:.55,position:[1.4,210,35]})}catch(e){}
 }
 function applicaQualita3d(){
@@ -1696,7 +1696,7 @@ function applicaQualita3d(){
     try{G3.mappa.setLayoutProperty('alberi-ami','visibility',ridotta?'none':'visible')}catch(e){}
 }
 /* Sprite Ami vista posteriore 3/4, disegnata in canvas 2D a 512 px.
-   Il canvas resta 512x512 e viene mostrato a circa 90-120 px CSS:
+   Il canvas resta 512x512 e viene mostrato a circa 55-78 px CSS, piccolo come nel video di riferimento ma con dettagli foto leggibili:
    su schermi retina (DPR 2-3) resta nitida senza ridisegnarla. */
 function creaSpriteAmi(){
   const c=document.createElement('canvas');c.width=512;c.height=512;
@@ -1843,7 +1843,7 @@ function aggiornaMarkerAuto3d(pos){
   }
   /* scala schermo coerente con la corsia: circa 90-120 px sul telefono */
   const zoom=G3.mappa?G3.mappa.getZoom():G3.zoom;
-  const px=Math.round(Math.max(82,Math.min(128,104+(zoom-18.6)*34)));
+  const px=Math.round(Math.max(55,Math.min(78,66+(zoom-17.55)*26)));
   if(px!==G3.autoPx&&G3.autoEl){G3.autoPx=px;G3.autoEl.style.width=px+'px'}
 }
 /* alberi stilizzati solo dentro aree verdi OSM (park/wood), campionati e capati */
@@ -1913,7 +1913,7 @@ async function init3d(){
   const mappa=new maplibregl.Map({
     container:'mappa3d',
     style:'https://tiles.openfreemap.org/styles/liberty', /* OpenFreeMap: vettoriale gratuito, senza chiave */
-    center:[NESE.lon,NESE.lat],zoom:18.6,pitch:60,bearing:0,
+    center:[NESE.lon,NESE.lat],zoom:17.55,pitch:52,bearing:0,
     attributionControl:{compact:true},maxPitch:68,minZoom:12,maxZoom:19.5,
     fadeDuration:0,refreshExpiredTiles:false});
   G3.mappa=mappa;
@@ -1925,22 +1925,22 @@ async function init3d(){
   ricoloraStile3d();
   mappa.addSource('percorso3d',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[]}}});
   mappa.addSource('alternative3d',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  const largh=(a,b,c)=>['interpolate',['linear'],['zoom'],16,a,18.6,b,19.5,c];
+  const largh=(a,b,c)=>['interpolate',['linear'],['zoom'],16,a,17.6,b,19,c];
   mappa.addLayer({id:'alternative3d-casing',type:'line',source:'alternative3d',
     layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':'#2b3249','line-width':largh(10,18,24),'line-opacity':.95}});
+    paint:{'line-color':'#8b96a9','line-width':largh(7,11,16),'line-opacity':.95}});
   mappa.addLayer({id:'alternative3d-linea',type:'line',source:'alternative3d',
     layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':'#aab4c8','line-width':largh(7,13,18),'line-opacity':.95}});
+    paint:{'line-color':'#c3ccd9','line-width':largh(5,8,12),'line-opacity':.95}});
   mappa.addLayer({id:'percorso3d-alone',type:'line',source:'percorso3d',
     layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':'#4de3f0','line-width':largh(26,44,58),'line-opacity':.40,'line-blur':10}});
+    paint:{'line-color':'#7fe7f2','line-width':largh(18,28,40),'line-opacity':.40,'line-blur':10}});
   mappa.addLayer({id:'percorso3d-casing',type:'line',source:'percorso3d',
     layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':'#0b3d4a','line-width':largh(15,26,34),'line-opacity':1}});
+    paint:{'line-color':'#2a7f96','line-width':largh(10,16,24),'line-opacity':1}});
   mappa.addLayer({id:'percorso3d-linea',type:'line',source:'percorso3d',
     layout:{'line-cap':'round','line-join':'round'},
-    paint:{'line-color':'#4de3f0','line-width':largh(11,20,27),'line-opacity':1}});
+    paint:{'line-color':'#7fe7f2','line-width':largh(7,12,18),'line-opacity':1}});
   mappa.addLayer({id:'percorso3d-centro',type:'line',source:'percorso3d',
     layout:{'line-cap':'round','line-join':'round'},
     paint:{'line-color':'#e8fdff','line-width':largh(2,4,5),'line-opacity':.95}});
@@ -1952,7 +1952,7 @@ async function init3d(){
     mappa.addSource('alberi-ami',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     mappa.addLayer({id:'alberi-ami',type:'symbol',source:'alberi-ami',
       layout:{'icon-image':'albero-ami','icon-anchor':'bottom','icon-allow-overlap':true,
-        'icon-size':['interpolate',['linear'],['zoom'],16,.35,18.6,.8,19.5,1.15]},
+        'icon-size':['interpolate',['linear'],['zoom'],16,.3,17.6,.55,19,.85]},
       paint:{'icon-opacity':.95}},'building-3d');
     mappa.on('idle',aggiornaAlberi3d);
   }catch(e){}
@@ -2061,12 +2061,12 @@ function ciclo3d(t){
     G3.pos.lon+=passoX/kx;G3.pos.lat+=passoY/ky;
   }
   if(G3.sim||G3.velSm>3||distOb>4)G3.dir=angoloLerp(G3.dir,ob.dir,1-Math.exp(-dt*2.0));
-  const zoomOb=G3.distSvolta<220?18.9:G3.velSm>36?18.15:G3.velSm>24?18.45:18.7;
+  const zoomOb=G3.distSvolta<220?17.8:G3.velSm>36?17.2:G3.velSm>24?17.4:17.6;
   G3.zoom+=(zoomOb-G3.zoom)*(1-Math.exp(-dt*1.2));
   if(G3.segui&&G3.mappa){
-    G3.mappa.jumpTo({center:[G3.pos.lon,G3.pos.lat],zoom:G3.zoom,pitch:60,
+    G3.mappa.jumpTo({center:[G3.pos.lon,G3.pos.lat],zoom:G3.zoom,pitch:52,
       bearing:G3.nordAlto?0:G3.dir,
-      offset:[0,Math.round(innerHeight*.20)]}); /* stessa inquadratura dell'auto disegnata */
+      offset:[0,Math.round(innerHeight*.16)]}); /* stessa inquadratura dell'auto disegnata */
   }
   if(!(G3.segui&&G3.mappa)&&G3.mappa)G3.mappa.triggerRepaint();
   aggiornaMarkerAuto3d({lat:G3.pos.lat,lon:G3.pos.lon,dir:G3.dir});
