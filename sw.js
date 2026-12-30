@@ -1,8 +1,8 @@
 /* Mappa Ami service worker: app shell in cache, tile viste in cache runtime.
    Offline dichiarato: senza rete restano app, luoghi salvati e tile gia viste;
    percorsi, colonnine, meteo e ricerca richiedono internet. */
-const SHELL = 'mappa-ami-shell-v2';
-const TILE = 'ami-tile-v2';
+const SHELL = 'mappa-ami-shell-v3';
+const TILE = 'ami-tile-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
