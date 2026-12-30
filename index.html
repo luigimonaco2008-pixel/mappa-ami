@@ -147,7 +147,10 @@ button.avviaGrande{width:100%;min-height:60px;font-size:20px;font-weight:800;bor
 #permessoPosizione button{width:100%;margin-top:10px}
 @media(max-height:500px){#navTop{padding:8px 14px}#navTop .dist{font-size:22px}#navPoi{top:calc(env(safe-area-inset-top) + 92px)}#navDestra{top:calc(env(safe-area-inset-top) + 96px);gap:8px}#frecciaIo{display:none}}
 
-/* --- Guida 3D (MapLibre + three.js, caricati solo all'ingresso) --- */
+/* --- Guida 3D (MapLibre, caricato solo all'ingresso; auto sprite canvas) --- */
+.g3AutoSprite{pointer-events:none;will-change:transform;line-height:0}
+.g3AutoSprite canvas{display:block;width:100%;height:auto}
+.g3PinSvg{width:46px;height:58px;filter:drop-shadow(0 5px 7px rgba(20,26,44,.4))}
 #guida3d{position:fixed;inset:0;z-index:2100;display:none;background:#aebbd6;font-family:-apple-system,system-ui,"SF Pro Text",sans-serif}
 body.guida3d #guida3d{display:block}
 body.guida3d #nav{display:none!important}
@@ -1355,7 +1358,7 @@ impostazioni=function(ripristinaScroll){
    ${interruttore('perNome',dati.voce.perNome)}
    ${interruttore('guida3d',dati.guida3d)}
    ${interruttore('qualitaRidotta',dati.qualitaRidotta)}</div>
-  <p class="secondo piccolo">Guida 3D: con “Avvia” si apre la vista 3D low-poly (edifici e limiti solo se OpenStreetMap li dichiara, batteria stimata). Qualità ridotta spegne edifici estrusi e ombre per telefoni più lenti. Se WebGL non va, torna da sola alla mappa 2D.</p>
+  <p class="secondo piccolo">Guida 3D: con “Avvia” si apre la vista 3D low-poly (edifici e limiti solo se OpenStreetMap li dichiara, batteria stimata). Qualità ridotta spegne edifici estrusi e alberi per telefoni più lenti. L’auto è una sprite Ami ancorata alle coordinate reali: identica su iPhone e computer, senza modello WebGL che possa deformarsi. Se WebGL non va, torna da sola alla mappa 2D.</p>
   <h3 class="secondo">ASPETTO</h3><div class="gruppo">
    ${rigaIos('◑','#1c1c1e','Aspetto',dati.tema==='auto'?'Automatica':dati.tema==='chiara'?'Chiara':'Scura','aspetto')}</div>
   <h3 class="secondo">MAPPA</h3><div class="gruppo">
@@ -1459,7 +1462,7 @@ function schermataImp(quale){
     <b>Tangenziali, raccordi e varianti a scorrimento veloce:</b> quasi sempre vietate o con divieto ai 45 km/h, controlla sempre il cartello all’imbocco. Nella zona il sito evita e segnala in particolare SS671 Asse Interurbano di Bergamo, tangenziali di Bergamo e Milano (A51/A52/A58), autostrade A1/A4/A8/A9/A35 e SS36 superstrada; le statali e provinciali ordinarie (exSS11, SS42, SP) restano percorribili salvo divieti.<br><br>
     <b>Strade con divieto esplicito a ciclomotori / L6e:</b> tratti montani, gallerie o ponti con ordinanze locali.</div></div>`);
   }else{
-    apri(testa('Informazioni')+`<p class="secondo">Mappa Ami: percorsi Valhalla motor_scooter senza autostrade, max 45 km/h; mappa Leaflet + OpenStreetMap/CARTO/Esri; ricerca Photon; colonnine Overpass; meteo Open-Meteo. Librerie gratuite: leaflet-rotate (Leaflet base non ruota la mappa, serve per il senso di marcia), qrcodejs (QR generato sul dispositivo), MapLibre GL + OpenFreeMap e three.js per la Guida 3D (caricati solo quando la apri, resa low-poly non fotorealistica; edifici, corsie e limiti solo se OpenStreetMap li dichiara, batteria stimata dai calcoli e non letta dall’auto).</p>
+    apri(testa('Informazioni')+`<p class="secondo">Mappa Ami: percorsi Valhalla motor_scooter senza autostrade, max 45 km/h; mappa Leaflet + OpenStreetMap/CARTO/Esri; ricerca Photon; colonnine Overpass; meteo Open-Meteo. Librerie gratuite: leaflet-rotate (Leaflet base non ruota la mappa, serve per il senso di marcia), qrcodejs (QR generato sul dispositivo), MapLibre GL + OpenFreeMap per la Guida 3D (caricato solo quando la apri; auto sprite disegnata sul dispositivo e ancorata alle coordinate, resa pulita non fotorealistica; edifici, corsie e limiti solo se OpenStreetMap li dichiara, batteria stimata dai calcoli e non letta dall’auto).</p>
     <h2>Installa su iPhone</h2><p class="secondo">Apri il sito via https in Safari → Condividi → Aggiungi alla schermata Home. Da file locale la PWA non si attiva.</p>
     <h2>Limiti</h2><p class="secondo">GPS e voce possono fermarsi a schermo bloccato o in background. Dati non sincronizzati tra dispositivi senza server. Limiti di velocità, ZTL e divieti OpenStreetMap possono essere incompleti.</p>`);
   }
@@ -1632,13 +1635,13 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
 }
 
 
-/* ===== Guida 3D: MapLibre GL + OpenFreeMap + three.js (lazy load) =====
-   Auto = custom layer 3D MapLibre ancorato alle coordinate geografiche reali
-   [lon,lat] (MercatorCoordinate, scala in metri): resta incollata alla strada
-   anche trascinando/ruotando la mappa. Proporzioni Ami reali 2,41x1,39x1,52 m
-   con fattore di leggibilità 4,5x (a scala 1:1 sarebbe pochi pixel).
-   Edifici/corsie/limiti solo se OpenStreetMap li dichiara. */
-const G3={pronto:false,caricamento:null,mappa:null,renderer:null,scena:null,camera3d:null,auto:null,pin3d:null,ombra:null,ruote:[],rotRuote:0,centroAlberi:null,
+/* ===== Guida 3D: MapLibre GL + OpenFreeMap (lazy load) =====
+   Auto = sprite Ami canvas 2D ancorata alle coordinate geografiche reali
+   con marker MapLibre e snap sul percorso. Niente modello Three.js nel
+   custom layer: su iPhone Safari si deformava a triangoli neri, mentre la
+   sprite e' identica e stabile su ogni dispositivo. Edifici/corsie/limiti
+   solo se OpenStreetMap li dichiara. */
+const G3={pronto:false,caricamento:null,mappa:null,markerAuto:null,autoEl:null,autoPx:0,autoRot:null,centroAlberi:null,
   attiva:false,segui:true,nordAlto:false,raf:0,ultimoFrame:0,pos:null,dir:0,zoom:18.6,vel:0,distSvolta:9999,
   ultimoNav:null,sim:null,markerDest:null,aprendo:false,ultimoBatt:0,segSnap:null,progSnap:null,velSm:0,rollio:0,dirPrec:null,gpsAcc:0,ultimoPannello:0};
 function caricaRisorsa(url,tipo){
@@ -1655,13 +1658,11 @@ function webglOk(){
   catch(e){return false}
 }
 async function caricaLibrerie3d(){
-  if(window.maplibregl&&window.THREE)return;
+  if(window.maplibregl)return;
   if(!G3.caricamento){
     G3.caricamento=(async()=>{
       await caricaRisorsa('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css','css');
-      await Promise.all([
-        caricaRisorsa('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','js'),
-        caricaRisorsa('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js','js')]);
+      await caricaRisorsa('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','js');
     })().catch(e=>{G3.caricamento=null;throw e});
   }
   await G3.caricamento;
@@ -1691,177 +1692,115 @@ function applicaQualita3d(){
   const ridotta=!!dati.qualitaRidotta;
   if(G3.mappa&&G3.mappa.getLayer('building-3d'))
     try{G3.mappa.setLayoutProperty('building-3d','visibility',ridotta?'none':'visible')}catch(e){}
-  if(G3.ombra)G3.ombra.visible=!ridotta;
   if(G3.mappa&&G3.mappa.getLayer('alberi-ami'))
     try{G3.mappa.setLayoutProperty('alberi-ami','visibility',ridotta?'none':'visible')}catch(e){}
 }
-function creaAuto3d(){
-  const T=window.THREE;
-  G3.scena=new T.Scene();
-  G3.camera3d=new T.Camera(); /* proiezione composta in float64 nel custom layer */
-  /* Modello Ami SOLO primitive, parti NON sovrapposte e nessuna superficie
-     complanare (z-fighting = facce che lampeggiano): ogni pannello sta
-     almeno 5-10 mm fuori dalla superficie sotto. Materiali FrontSide:
-     la matrice composta ha determinante positivo (niente scala negativa),
-     quindi culling corretto e nessuna faccia "a rovescio".
-     Dimensioni reali: lunga 2,41 m (davanti -z), larga 1,39 m, alta 1,52 m.
-     Il gruppo viene ruotato di 180 gradi (davanti = +z nella scena) e
-     scalato 4,5x per leggibilita': matrice statica, mai toccata per frame. */
-  const base=c=>new T.MeshBasicMaterial({color:c});
-  const facce=(lato,sopra,fronte,sotto)=>[base(lato),base(lato),base(sopra),base(sotto||lato),base(fronte),base(fronte)];
-  const M={
-    corpo:facce(0xaebfd0,0xc9d8e6,0xbccddd,0x7e93a8),
-    scuro:facce(0x232a36,0x39434f,0x2b333f,0x171d26),
-    vetro:facce(0x1c2233,0x35465c,0x27364a,0x141a26),
-    vetroLat:facce(0x2b3c52,0x3d526e,0x2b3c52,0x1c2233),
-    gomma:base(0x1a1d24),cerchio:base(0x8b98a8),arancio:base(0xff6a00),
-    rosso:base(0xd7263d),faro:base(0xfff3cf),anello:base(0x39434f),
-    targa:base(0xe8edf2),linea:base(0x71859c)
-  };
-  const auto=new T.Group();G3.ruote=[];
-  function box(w,h,d,mat,x,y,z,rx=0){
-    const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
-    m.position.set(x,y,z);m.rotation.x=rx;auto.add(m);return m;
-  }
-  function cilindro(r,prof,mat,x,y,z,asse='z'){
-    const g=new T.CylinderGeometry(r,r,prof,24);
-    if(asse==='z')g.rotateX(Math.PI/2);else if(asse==='x')g.rotateZ(Math.PI/2);
-    const m=new T.Mesh(g,mat);m.position.set(x,y,z);auto.add(m);return m;
-  }
-  /* --- corpo: blocchi impilati senza sovrapposizioni, muso/coda verticali --- */
-  box(1.30,.24,2.30,M.scuro,0,.30,0);                    /* fascia inferiore: y .18-.42 */
-  box(1.36,.52,2.36,M.corpo,0,.69,0);                    /* corpo: y .43-.95, fianchi x ±.68 */
-  box(1.28,.07,.07,M.scuro,0,.30,-1.225);                /* paraurti davanti (staccato 1 cm) */
-  box(1.28,.07,.07,M.scuro,0,.30,1.225);                 /* paraurti dietro */
-  box(.62,.16,.03,M.scuro,0,.55,-1.205);                 /* griglia davanti */
-  box(.52,.14,.03,M.targa,0,.55,1.205);                  /* targa vuota, nessun numero */
-  /* --- abitacolo vetrato e tetto, impilati sul corpo --- */
-  box(1.20,.46,1.52,M.vetro,0,1.19,.04);                 /* cellula: y .96-1.42 */
-  box(1.28,.11,1.64,M.scuro,0,1.485,.04);                /* tetto: y 1.43-1.54 */
-  box(1.12,.44,.04,M.vetroLat,0,1.19,-.745,.30);         /* parabrezza inclinato, fuori dalla cellula */
-  box(1.12,.40,.04,M.vetroLat,0,1.19,.825,-.24);         /* lunotto inclinato */
-  [-1,1].forEach(s=>{
-    box(.03,.32,1.20,M.vetroLat,s*.625,1.20,.04);        /* finestrino: 1 cm fuori dalla cellula */
-    box(.06,.46,.06,M.scuro,s*.615,1.19,-.68);           /* montante anteriore */
-    box(.06,.46,.06,M.scuro,s*.615,1.19,.76);            /* montante posteriore */
-    box(.02,.42,.03,M.linea,s*.695,.68,-.52);            /* linea porta, staccata dal fianco */
-    box(.02,.42,.03,M.linea,s*.695,.68,.58);
-    box(.02,.03,1.10,M.linea,s*.695,.88,.03);
-    box(.03,.045,.20,M.scuro,s*.70,.82,.42);             /* maniglia */
-    box(.03,.07,1.90,M.arancio,s*.70,.50,0);             /* accento arancione fianco */
-    box(.14,.04,.04,M.scuro,s*.72,1.14,-.64);            /* braccio specchietto */
-    box(.05,.16,.11,M.scuro,s*.81,1.16,-.64);            /* specchietto */
-  });
-  /* --- fari rotondi agli angoli, luci posteriori, indicatori --- */
-  [-1,1].forEach(s=>{
-    cilindro(.115,.06,M.anello,s*.43,.82,-1.215);
-    cilindro(.092,.06,M.faro,s*.43,.82,-1.235);
-    cilindro(.045,.06,M.arancio,s*.60,.82,-1.215);
-    cilindro(.095,.06,M.rosso,s*.43,.82,1.215);
-    cilindro(.045,.06,M.arancio,s*.60,.82,1.215);
-  });
-  /* --- passaruota e ruote --- */
-  [[-.63,-.82],[.63,-.82],[-.63,.82],[.63,.82]].forEach(([x,z])=>{
-    cilindro(.345,.04,M.scuro,Math.sign(x)*.675,.30,z,'x'); /* passaruota fuori dal fianco */
-    const ruota=new T.Group();ruota.position.set(x,.27,z);
-    const gommaGeo=new T.CylinderGeometry(.27,.27,.18,28);gommaGeo.rotateZ(Math.PI/2);
-    ruota.add(new T.Mesh(gommaGeo,M.gomma));
-    const cerchioGeo=new T.CylinderGeometry(.155,.155,.185,24);cerchioGeo.rotateZ(Math.PI/2);
-    ruota.add(new T.Mesh(cerchioGeo,M.cerchio));
-    const segno=Math.sign(x);
-    const anello=new T.Mesh(new T.TorusGeometry(.105,.026,10,28),M.arancio);
-    anello.rotation.y=Math.PI/2;anello.position.x=segno*.105;ruota.add(anello);
-    for(let i=0;i<3;i++){const razza=new T.Mesh(new T.BoxGeometry(.02,.045,.24),M.arancio);
-      razza.position.x=segno*.10;razza.rotation.x=i*Math.PI/3;ruota.add(razza)}
-    auto.add(ruota);G3.ruote.push(ruota);
-  });
-  /* ombra morbida ellittica: polygonOffset e niente scrittura depth,
-     cosi' non lampeggia contro il suolo stradale */
-  G3.ombra=new T.Mesh(new T.CircleGeometry(1,36),
-    new T.MeshBasicMaterial({color:0x141a2c,transparent:true,opacity:.28,depthWrite:false,
-      polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-  G3.ombra.rotation.x=-Math.PI/2;G3.ombra.position.y=.03;G3.ombra.scale.set(.80,1.35,1);
-  auto.add(G3.ombra);
-  auto.traverse(o=>{if(o.isMesh)o.renderOrder=20});
-  G3.ombra.renderOrder=19;
-  /* matrice statica: scala leggibilita' 4,5 + davanti verso +z della scena */
-  auto.matrixAutoUpdate=false;
-  auto.matrix.makeScale(4.5,4.5,4.5).multiply(new T.Matrix4().makeRotationY(Math.PI));
-  auto.matrixWorldNeedsUpdate=true;
-  G3.auto=auto;G3.scena.add(auto);
-  /* pin destinazione 3D: posizione in metri relativi all'auto (vedi render) */
-  const pin=new T.Group();
-  const testa=new T.Mesh(new T.SphereGeometry(.85,24,18),base(0xff3b30));testa.position.y=3.4;pin.add(testa);
-  const punta=new T.Mesh(new T.ConeGeometry(.55,2.4,24),base(0xff3b30));
-  punta.rotation.x=Math.PI;punta.position.y=1.55;pin.add(punta);
-  const foro=new T.Mesh(new T.SphereGeometry(.34,18,12),base(0x7a0d16));
-  foro.position.set(0,3.4,-.72);pin.add(foro);
-  pin.scale.setScalar(1.1);
-  G3.pin3d=pin;G3.scena.add(pin);
+/* Sprite Ami vista posteriore 3/4, disegnata in canvas 2D a 512 px.
+   Il canvas resta 512x512 e viene mostrato a circa 90-120 px CSS:
+   su schermi retina (DPR 2-3) resta nitida senza ridisegnarla. */
+function creaSpriteAmi(){
+  const c=document.createElement('canvas');c.width=512;c.height=512;
+  const x=c.getContext('2d');
+  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
+    x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+  const pol=pts=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath()};
+  const grad=(x0,y0,x1,y1,stops)=>{const g=x.createLinearGradient(x0,y0,x1,y1);
+    stops.forEach(([o,col])=>g.addColorStop(o,col));return g};
+  const cerchio=(cx,cy,r,fill,stroke,lw)=>{x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);
+    if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw||4;x.stroke()}};
+  const ellisse=(cx,cy,rx,ry,fill)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
+    x.fillStyle=fill;x.fill()};
+  /* ombra ellittica morbida */
+  x.save();x.translate(256,438);x.scale(1,.22);
+  const ombra=x.createRadialGradient(0,0,20,0,0,190);
+  ombra.addColorStop(0,'rgba(16,22,38,.42)');ombra.addColorStop(.65,'rgba(16,22,38,.22)');
+  ombra.addColorStop(1,'rgba(16,22,38,0)');x.fillStyle=ombra;
+  x.beginPath();x.arc(0,0,190,0,Math.PI*2);x.fill();x.restore();
+  /* fianco destro (prospettiva 3/4) */
+  pol([[352,218],[430,252],[430,388],[352,408]]);x.fillStyle=grad(352,218,430,408,
+    [[0,'#93a9bd'],[.55,'#a9bfd1'],[1,'#8299ad']]);x.fill();
+  x.strokeStyle='rgba(43,55,72,.55)';x.lineWidth=4;x.stroke();
+  /* abitacolo fianco + finestrino laterale */
+  pol([[338,104],[412,136],[412,246],[338,232]]);x.fillStyle='#202936';x.fill();x.stroke();
+  pol([[350,122],[398,143],[398,226],[350,218]]);x.fillStyle=grad(350,122,398,226,
+    [[0,'#435a72'],[.5,'#26364a'],[1,'#182335']]);x.fill();
+  /* ruota laterale destra, dietro il passaruota */
+  cerchio(398,392,43,'#151922');cerchio(398,392,25,'#788797');cerchio(398,392,17,'#202936');
+  x.strokeStyle='#ff6a00';x.lineWidth=7;
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5-.5;x.beginPath();
+    x.moveTo(398+Math.cos(a)*6,392+Math.sin(a)*6);
+    x.lineTo(398+Math.cos(a)*20,392+Math.sin(a)*20);x.stroke()}
+  cerchio(398,392,6,'#d7e1ea');
+  /* corpo posteriore squadrato, angoli arrotondati */
+  rr(92,205,268,208,34);x.fillStyle=grad(92,205,360,413,
+    [[0,'#c7d7e5'],[.45,'#aec3d5'],[1,'#8fa8bc']]);x.fill();
+  x.strokeStyle='rgba(43,55,72,.6)';x.lineWidth=5;x.stroke();
+  /* abitacolo posteriore: montanti scuri, lunotto, tetto */
+  rr(116,92,232,142,30);x.fillStyle='#202936';x.fill();x.stroke();
+  rr(138,112,188,96,20);x.fillStyle=grad(138,112,326,208,
+    [[0,'#4a617b'],[.45,'#27374c'],[1,'#162132']]);x.fill();
+  x.save();rr(138,112,188,96,20);x.clip();
+  pol([[158,208],[238,112],[286,112],[206,208]]);x.fillStyle='rgba(255,255,255,.16)';x.fill();x.restore();
+  /* tetto scuro con bordo superiore in prospettiva */
+  pol([[116,104],[150,76],[386,104],[412,136],[338,108],[142,92]]);
+  x.fillStyle=grad(116,76,412,136,[[0,'#39434f'],[1,'#1d242f']]);x.fill();x.stroke();
+  /* fascia e paraurti inferiori */
+  rr(104,356,244,48,18);x.fillStyle=grad(104,356,348,404,[[0,'#39434f'],[1,'#202936']]);x.fill();
+  pol([[352,360],[430,344],[430,388],[352,408]]);x.fillStyle='#2b333f';x.fill();
+  /* linea porta/accento arancione sul fianco */
+  x.strokeStyle='rgba(43,55,72,.5)';x.lineWidth=4;x.beginPath();
+  x.moveTo(372,258);x.lineTo(372,372);x.stroke();
+  x.strokeStyle='#ff6a00';x.lineWidth=8;x.lineCap='round';x.beginPath();
+  x.moveTo(380,330);x.lineTo(420,318);x.stroke();
+  rr(382,282,30,10,5);x.fillStyle='#202936';x.fill(); /* maniglia */
+  /* luci posteriori rotonde + indicatori arancioni */
+  [[142,282],[318,282]].forEach(([cx,cy])=>{
+    cerchio(cx,cy,27,'#202936');cerchio(cx,cy,21,'#d7263d');
+    cerchio(cx-6,cy-7,7,'rgba(255,255,255,.75)');});
+  [[104,282],[356,282]].forEach(([cx,cy])=>{cerchio(cx,cy,13,'#202936');cerchio(cx,cy,9,'#ff7a1a')});
+  /* targa vuota, nessun numero */
+  rr(196,318,72,34,7);x.fillStyle='#eef3f7';x.fill();
+  x.strokeStyle='#71859c';x.lineWidth=4;x.stroke();
+  /* ruote posteriori */
+  [[132,410],[330,410]].forEach(([cx,cy])=>{
+    ellisse(cx,cy,34,38,'#151922');ellisse(cx,cy,19,22,'#788797');
+    x.strokeStyle='#ff6a00';x.lineWidth=6;
+    for(let i=0;i<3;i++){const a=i*Math.PI/3+.4;x.beginPath();
+      x.moveTo(cx-Math.cos(a)*14,cy-Math.sin(a)*16);
+      x.lineTo(cx+Math.cos(a)*14,cy+Math.sin(a)*16);x.stroke()}
+    cerchio(cx,cy,5,'#d7e1ea');});
+  /* riflesso carrozzeria */
+  x.save();rr(92,205,268,208,34);x.clip();
+  pol([[112,413],[210,205],[258,205],[160,413]]);x.fillStyle='rgba(255,255,255,.13)';x.fill();
+  x.restore();
+  return c;
 }
-/* Proiezione composta in float64 (JavaScript) con origine locale sull'auto.
-   PRIMA: matrice modello con traslazione mercator (~0,527) e scala ~1e-7
-   passata allo shader in float32: l'epsilon float32 a 0,527 e' ~3e-8,
-   confrontabile con la scala di 1 metro -> vertici quantizzati a scatti,
-   auto che trema/si distorce muovendosi. ORA: si compone in float64
-   MapLibre x traslazione origine x scala metri x rotazioni e si passa
-   allo shader solo il prodotto: elementi ben condizionati (scala in
-   frazioni di clip-space, traslazione O(1)), vertici in metri reali.
-   Determinante positivo: niente scala negativa, facce FrontSide corrette.
-   Assi scena: x=destra auto, y=alto, z=avanti. */
-const _mTmp=[...Array(5)].map(()=>new (window.THREE?window.THREE.Matrix4:Object)());
-function proiezioneGeo(matrix,lon,lat,dirDeg,rollio){
-  const T=window.THREE;
-  if(!_mTmp[0].isMatrix4)for(let i=0;i<5;i++)_mTmp[i]=new T.Matrix4();
-  const merc=maplibregl.MercatorCoordinate.fromLngLat([lon,lat],0);
-  const s=merc.meterInMercatorCoordinateUnits(); /* metri reali, fattore 4,5 nel modello */
-  return _mTmp[0].fromArray(matrix)
-    .multiply(_mTmp[1].makeTranslation(merc.x,merc.y,merc.z))
-    .multiply(_mTmp[2].makeScale(s,s,s))
-    .multiply(_mTmp[3].makeRotationZ(dirDeg*Math.PI/180))
-    .multiply(_mTmp[4].makeRotationX(Math.PI/2));
-  /* rollio applicato a parte sotto, con matrice riusata */
+function creaMarkerAuto3d(){
+  if(G3.markerAuto||!G3.mappa)return;
+  const el=document.createElement('div');
+  el.className='g3AutoSprite';el.setAttribute('aria-hidden','true');
+  el.appendChild(creaSpriteAmi());
+  G3.autoEl=el;
+  G3.markerAuto=new maplibregl.Marker({element:el,anchor:'center',
+    rotationAlignment:'viewport',pitchAlignment:'viewport'})
+    .setLngLat([NESE.lon,NESE.lat]).addTo(G3.mappa);
+  aggiornaMarkerAuto3d({lat:NESE.lat,lon:NESE.lon,dir:0});
 }
-function proiezioneAuto(matrix,lon,lat,dirDeg,rollio){
-  const m=proiezioneGeo(matrix,lon,lat,dirDeg,rollio);
-  if(rollio)m.multiply(new window.THREE.Matrix4().makeRotationZ(rollio));
-  return m;
-}
-/* custom layer: l'auto vive NELLA mappa, ancorata alle coordinate reali */
-const layerAuto3d={
-  id:'auto-ami-3d',type:'custom',renderingMode:'3d',
-  onAdd(mappa,gl){
-    creaAuto3d();
-    G3.renderer=new window.THREE.WebGLRenderer({canvas:mappa.getCanvas(),context:gl});
-    G3.renderer.autoClear=false; /* niente clear: depth degli edifici resta per l'occlusione */
-    G3.renderer.setPixelRatio(1); /* viewport = drawing buffer MapLibre, niente doppio DPR */
-    applicaQualita3d();
-  },
-  render(gl,matrix){
-    if(!G3.renderer||!G3.auto)return;
-    const ob=G3.pos?{lat:G3.pos.lat,lon:G3.pos.lon,dir:G3.dir}:posizioneObiettivo3d();
-    /* viewport sincronizzato col canvas MapLibre a ogni frame (resize/DPR) */
-    const c=G3.mappa.getCanvas();
-    if(G3.renderer.domElement.width!==c.width||G3.renderer.domElement.height!==c.height||
-       G3._vpW!==c.width||G3._vpH!==c.height){
-      G3._vpW=c.width;G3._vpH=c.height;G3.renderer.setSize(c.width,c.height,false);
-    }
-    G3.camera3d.projectionMatrix.copy(proiezioneAuto(matrix,ob.lon,ob.lat,ob.dir,G3.rollio||0));
-    if(G3.pin3d){
-      G3.pin3d.visible=!!rotta;
-      if(rotta){
-        /* pin in metri relativi all'auto, nel riferimento scena (x destra, z avanti) */
-        const kx=Math.cos(ob.lat*Math.PI/180)*111320,ky=110540;
-        const dE=(rotta.a.lon-ob.lon)*kx,dN=(rotta.a.lat-ob.lat)*ky;
-        const r=ob.dir*Math.PI/180;
-        G3.pin3d.position.set(dE*Math.cos(r)-dN*Math.sin(r),0,dE*Math.sin(r)+dN*Math.cos(r));
-      }
-    }
-    G3.renderer.resetState();
-    G3.renderer.render(G3.scena,G3.camera3d);
-    /* Niente triggerRepaint qui: ciclo3d muove camera (jumpTo) o lo chiede. */
+function aggiornaMarkerAuto3d(pos){
+  if(!G3.markerAuto||!pos)return;
+  G3.markerAuto.setLngLat([pos.lon,pos.lat]);
+  /* sprite disegnata da dietro: a bearing = direzione marcia deve stare
+     dritta sullo schermo; se la mappa e' nord in alto ruota della direzione */
+  const bearing=G3.mappa?G3.mappa.getBearing():0;
+  const rot=((pos.dir||0)-bearing+540)%360-180;
+  if(G3.autoRot==null||Math.abs(rot-G3.autoRot)>.05){
+    G3.autoRot=rot;G3.markerAuto.setRotation(rot);
   }
-};
+  /* scala schermo coerente con la corsia: circa 90-120 px sul telefono */
+  const zoom=G3.mappa?G3.mappa.getZoom():G3.zoom;
+  const px=Math.round(Math.max(82,Math.min(128,104+(zoom-18.6)*34)));
+  if(px!==G3.autoPx&&G3.autoEl){G3.autoPx=px;G3.autoEl.style.width=px+'px'}
+}
 /* alberi stilizzati solo dentro aree verdi OSM (park/wood), campionati e capati */
 function iconaAlbero(){
   const c=document.createElement('canvas');c.width=64;c.height=84;
@@ -1962,7 +1901,7 @@ async function init3d(){
     paint:{'line-color':'#e8fdff','line-width':largh(2,4,5),'line-opacity':.95}});
   mappa.on('dragstart',()=>{if(G3.attiva){G3.segui=false;$('g3Ricentra').style.display='block'}});
   mappa.on('wheel',()=>{if(G3.attiva){G3.segui=false;$('g3Ricentra').style.display='block'}});
-  /* alberi nelle aree verdi OSM + auto ancorata alle coordinate (custom layer) */
+  /* alberi nelle aree verdi OSM; auto sprite ancorata alle coordinate */
   try{
     if(!mappa.hasImage('albero-ami'))mappa.addImage('albero-ami',iconaAlbero());
     mappa.addSource('alberi-ami',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
@@ -1972,7 +1911,7 @@ async function init3d(){
       paint:{'icon-opacity':.95}},'building-3d');
     mappa.on('idle',aggiornaAlberi3d);
   }catch(e){}
-  mappa.addLayer(layerAuto3d);
+  creaMarkerAuto3d();
   G3.pronto=true;applicaQualita3d();
 }
 function chiudiAlternative3d(){
@@ -1989,20 +1928,22 @@ function disegnaRotta3d(){
   if(!G3.pronto||!rotta)return;
   const coords=rotta.pts.map(p=>[p[1],p[0]]);
   G3.mappa.getSource('percorso3d').setData({type:'Feature',geometry:{type:'LineString',coordinates:coords}});
-  /* layer percorso sempre sopra strade, edifici ed etichette (sotto solo l'auto 3D) */
+  /* layer percorso sempre sopra strade, edifici ed etichette;
+     la sprite auto e' un marker DOM sopra il canvas, mai deformata */
   ['alternative3d-casing','alternative3d-linea','percorso3d-alone','percorso3d-casing','percorso3d-linea','percorso3d-centro']
-    .forEach(id=>{try{if(G3.mappa.getLayer(id))G3.mappa.moveLayer(id,'auto-ami-3d')}catch(e){}});
+    .forEach(id=>{try{if(G3.mappa.getLayer(id))G3.mappa.moveLayer(id)}catch(e){}});
   G3.mappa.getSource('alternative3d').setData({type:'FeatureCollection',features:[]});
   chiudiAlternative3d();
   if(G3.markerDest)G3.markerDest.remove();
   const el=document.createElement('div');el.className='g3Pin';
-  el.innerHTML=`<span class="etichetta">${esc(rotta.a.nome||'Destinazione')}</span>`; /* pin rosso = oggetto 3D ancorato */
+  el.innerHTML=`<span class="etichetta">${esc(rotta.a.nome||'Destinazione')}</span>`+
+    `<svg class="g3PinSvg" viewBox="0 0 46 58" aria-hidden="true"><path d="M23 56C23 56 4 34 4 20a19 19 0 1 1 38 0c0 14-19 36-19 36Z" fill="#ff3b30" stroke="#b30d18" stroke-width="2"/><circle cx="23" cy="20" r="8" fill="#fff"/></svg>`;
   G3.markerDest=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([rotta.a.lon,rotta.a.lat]).addTo(G3.mappa);
   const av=$('g3Avviso');
   if(rotta.vietate&&rotta.vietate.length){av.style.display='block';
     av.textContent='⚠ Possibile strada vietata alla Ami: '+rotta.vietate.map(x=>x.nome).join(', ')+'. Controlla il cartello all’imbocco.';}
   else av.style.display='none';
-  G3.pos=null;G3.segSnap=null;G3.progSnap=null;G3.velSm=0;G3.rollio=0; /* ricentra subito */
+  G3.pos=null;G3.segSnap=null;G3.progSnap=null;G3.velSm=0;G3.autoRot=null; /* ricentra subito */
 }
 function direzioneSegmento(a,b){
   const dy=b[0]-a[0],dx=(b[1]-a[1])*Math.cos(a[0]*Math.PI/180);
@@ -2063,7 +2004,7 @@ function ciclo3d(t){
   const ob=posizioneObiettivo3d();
   if(!G3.pos){G3.pos={lat:ob.lat,lon:ob.lon};G3.dir=ob.dir;G3.dirPrec=ob.dir}
   const velOb=ob.vel!=null?ob.vel:G3.vel;
-  G3.velSm+=(velOb-G3.velSm)*(1-Math.exp(-dt*2.2)); /* velocità smorzata: ruote senza scatti */
+  G3.velSm+=(velOb-G3.velSm)*(1-Math.exp(-dt*2.2)); /* velocità smorzata senza scatti */
   const kx=Math.cos(G3.pos.lat*Math.PI/180)*111320,ky=110540;
   const dx=(ob.lon-G3.pos.lon)*kx,dy=(ob.lat-G3.pos.lat)*ky,distOb=Math.hypot(dx,dy);
   const soglia=G3.sim?0:Math.min(2.5,Math.max(.35,(G3.gpsAcc||0)*.04)); /* anti-jitter GPS da fermo */
@@ -2075,10 +2016,6 @@ function ciclo3d(t){
     G3.pos.lon+=passoX/kx;G3.pos.lat+=passoY/ky;
   }
   if(G3.sim||G3.velSm>3||distOb>4)G3.dir=angoloLerp(G3.dir,ob.dir,1-Math.exp(-dt*2.0));
-  /* rollio morbido in curva, mai a scatti */
-  const dDir=((G3.dir-(G3.dirPrec??G3.dir)+540)%360)-180;G3.dirPrec=G3.dir;
-  const rollioOb=Math.max(-.06,Math.min(.06,-dDir*.012*Math.min(1,G3.velSm/25)));
-  G3.rollio+=(rollioOb-G3.rollio)*(1-Math.exp(-dt*3));
   const zoomOb=G3.distSvolta<220?18.9:G3.velSm>36?18.15:G3.velSm>24?18.45:18.7;
   G3.zoom+=(zoomOb-G3.zoom)*(1-Math.exp(-dt*1.2));
   if(G3.segui&&G3.mappa){
@@ -2086,9 +2023,8 @@ function ciclo3d(t){
       bearing:G3.nordAlto?0:G3.dir,
       offset:[0,Math.round(innerHeight*.20)]}); /* stessa inquadratura dell'auto disegnata */
   }
-  G3.rotRuote-=(G3.velSm/3.6)*dt/.27;
-  G3.ruote.forEach(r=>r.rotation.x=G3.rotRuote);
-  if(!(G3.segui&&G3.mappa)&&G3.mappa)G3.mappa.triggerRepaint(); /* segui: jumpTo ha gia' chiesto il frame */
+  if(!(G3.segui&&G3.mappa)&&G3.mappa)G3.mappa.triggerRepaint();
+  aggiornaMarkerAuto3d({lat:G3.pos.lat,lon:G3.pos.lon,dir:G3.dir});
   if(t-G3.ultimoBatt>1000){G3.ultimoBatt=t;aggiornaBatteria3d();
     $('g3LimiteVal').textContent=$('navLimiteVal').textContent||'—';
     $('g3Audio').textContent=muto?'🔇':'🔊';}
