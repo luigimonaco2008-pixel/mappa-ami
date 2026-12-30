@@ -1642,7 +1642,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
    sprite e' identica e stabile su ogni dispositivo. Edifici/corsie/limiti
    solo se OpenStreetMap li dichiara. */
 const G3={pronto:false,caricamento:null,mappa:null,markerAuto:null,autoEl:null,autoPx:0,autoRot:null,centroAlberi:null,
-  attiva:false,segui:true,nordAlto:false,raf:0,ultimoFrame:0,pos:null,dir:0,zoom:17.55,vel:0,distSvolta:9999,
+  attiva:false,segui:true,nordAlto:false,raf:0,ultimoFrame:0,pos:null,dir:0,zoom:17.15,vel:0,distSvolta:9999,
   ultimoNav:null,sim:null,markerDest:null,aprendo:false,ultimoBatt:0,segSnap:null,progSnap:null,velSm:0,rollio:0,dirPrec:null,gpsAcc:0,ultimoPannello:0};
 function caricaRisorsa(url,tipo){
   return new Promise((ok,ko)=>{
@@ -1696,7 +1696,7 @@ function applicaQualita3d(){
     try{G3.mappa.setLayoutProperty('alberi-ami','visibility',ridotta?'none':'visible')}catch(e){}
 }
 /* Sprite Ami vista posteriore 3/4, disegnata in canvas 2D a 512 px.
-   Il canvas resta 512x512 e viene mostrato a circa 55-78 px CSS, piccolo come nel video di riferimento ma con dettagli foto leggibili:
+   Il canvas resta 512x512 e viene mostrato a circa 42-58 px CSS, piccolo come nel video di riferimento ma con dettagli foto leggibili:
    su schermi retina (DPR 2-3) resta nitida senza ridisegnarla. */
 function creaSpriteAmi(){
   const c=document.createElement('canvas');c.width=512;c.height=512;
@@ -1841,9 +1841,9 @@ function aggiornaMarkerAuto3d(pos){
   if(G3.autoRot==null||Math.abs(rot-G3.autoRot)>.05){
     G3.autoRot=rot;G3.markerAuto.setRotation(rot);
   }
-  /* scala schermo coerente con la corsia: circa 90-120 px sul telefono */
+  /* auto piccola come nel video: circa 42-58 px sul telefono */
   const zoom=G3.mappa?G3.mappa.getZoom():G3.zoom;
-  const px=Math.round(Math.max(55,Math.min(78,66+(zoom-17.55)*26)));
+  const px=Math.round(Math.max(42,Math.min(58,50+(zoom-17.15)*20)));
   if(px!==G3.autoPx&&G3.autoEl){G3.autoPx=px;G3.autoEl.style.width=px+'px'}
 }
 /* alberi stilizzati solo dentro aree verdi OSM (park/wood), campionati e capati */
@@ -1913,7 +1913,7 @@ async function init3d(){
   const mappa=new maplibregl.Map({
     container:'mappa3d',
     style:'https://tiles.openfreemap.org/styles/liberty', /* OpenFreeMap: vettoriale gratuito, senza chiave */
-    center:[NESE.lon,NESE.lat],zoom:17.55,pitch:52,bearing:0,
+    center:[NESE.lon,NESE.lat],zoom:17.15,pitch:50,bearing:0,
     attributionControl:{compact:true},maxPitch:68,minZoom:12,maxZoom:19.5,
     fadeDuration:0,refreshExpiredTiles:false});
   G3.mappa=mappa;
@@ -2061,10 +2061,10 @@ function ciclo3d(t){
     G3.pos.lon+=passoX/kx;G3.pos.lat+=passoY/ky;
   }
   if(G3.sim||G3.velSm>3||distOb>4)G3.dir=angoloLerp(G3.dir,ob.dir,1-Math.exp(-dt*2.0));
-  const zoomOb=G3.distSvolta<220?17.8:G3.velSm>36?17.2:G3.velSm>24?17.4:17.6;
+  const zoomOb=G3.distSvolta<220?17.4:G3.velSm>36?16.9:G3.velSm>24?17.1:17.25;
   G3.zoom+=(zoomOb-G3.zoom)*(1-Math.exp(-dt*1.2));
   if(G3.segui&&G3.mappa){
-    G3.mappa.jumpTo({center:[G3.pos.lon,G3.pos.lat],zoom:G3.zoom,pitch:52,
+    G3.mappa.jumpTo({center:[G3.pos.lon,G3.pos.lat],zoom:G3.zoom,pitch:50,
       bearing:G3.nordAlto?0:G3.dir,
       offset:[0,Math.round(innerHeight*.16)]}); /* stessa inquadratura dell'auto disegnata */
   }
