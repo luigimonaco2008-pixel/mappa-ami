@@ -1924,9 +1924,11 @@ function schermataImp(quale,ritorno){
   if(ritorno!==undefined)ritornoImp=ritorno;
   impScroll=$('contenuto').scrollTop||impScroll;
   invalida();impostaAltezza(2);
+  const tornaImpostazioni=()=>{const r=ritornoImp;ritornoImp=null;if(r)r();else impostazioni(true)};
+  const apriImp=html=>{apri(html);const b=$('indietro');if(b)b.onclick=tornaImpostazioni};
   const testa=t=>`<div class="riga"><button id="indietro">‹ ${ritornoImp?'Indietro':'Impostazioni'}</button></div><div class="iosTitolo">${t}</div>`;
   if(quale==='profilo'){
-    apri(testa('Profilo')+`<div class="riga"><span class="avatar">${esc(iniziali())}</span><b>${dati.profilo.nome?'Ciao, '+esc(dati.profilo.nome):'Come ti chiami?'}</b></div>
+    apriImp(testa('Profilo')+`<div class="riga"><span class="avatar">${esc(iniziali())}</span><b>${dati.profilo.nome?'Ciao, '+esc(dati.profilo.nome):'Come ti chiami?'}</b></div>
     <form id="fProf"><input type="text" id="pNome" placeholder="Nome (facoltativo)" value="${esc(dati.profilo.nome)}" autocomplete="given-name">
     <input type="text" id="pCognome" placeholder="Cognome (facoltativo)" value="${esc(dati.profilo.cognome)}" autocomplete="family-name">
     <div class="riga"><button class="primario">Salva profilo</button><button type="button" id="pCancella" class="pericolo">Cancella nome e cognome</button></div></form>
@@ -1935,7 +1937,7 @@ function schermataImp(quale,ritorno){
     $('pCancella').onclick=()=>{dati.profilo={nome:'',cognome:''};salva();impostazioni()};
   }else if(quale==='veicolo'){
     const num=(id,n,v,p,min,max)=>`<label>${n} <input id="${id}" type="number" value="${v}" step="${p}" min="${min}" max="${max}" style="width:86px"></label>`;
-    apri(testa('Il mio veicolo')+`<p class="secondo">Carica stimata: <b id="caricaRiepilogo">${caricaTxt()}</b> su <b>${scelte.autTot} km</b> totali. Percentuale = km rimasti / ${scelte.autTot} × 100. Stima dai calcoli, non letta dal veicolo.</p>
+    apriImp(testa('Il mio veicolo')+`<p class="secondo">Carica stimata: <b id="caricaRiepilogo">${caricaTxt()}</b> su <b>${scelte.autTot} km</b> totali. Percentuale = km rimasti / ${scelte.autTot} × 100. Stima dai calcoli, non letta dal veicolo.</p>
     <div class="riga">${num('caricaKm','Km rimasti',Math.round(kmDaPercentuale(scelte.carica)*10)/10,1,0,scelte.autTot)}${num('carica','Carica %',scelte.carica,1,0,100)}${num('autTot','Autonomia totale km',scelte.autTot,1,30,120)}</div>
     <div class="riga">${num('riserva','Riserva %',scelte.riserva,5,0,50)}<span class="secondo" id="riservaKm">= ${battTxt(scelte.riserva)}</span>${num('peso','Peso kg',scelte.peso,5,40,220)}</div>
     <div class="riga">${num('batt','Batteria kWh',scelte.batt,.1,1,20)}${num('ore','Ricarica h',scelte.ore,.1,1,12)}${num('prezzo','€/kWh',scelte.prezzo,.01,0,5)}</div>
@@ -1962,7 +1964,7 @@ function schermataImp(quale,ritorno){
     $('velViaggioNum').onchange=e=>impostaVelViaggio(e.target.value);
   }else if(quale==='voce'){
     const voci=('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>v.lang&&v.lang.toLowerCase().startsWith('it'));
-    apri(testa('Voce')+`<label>Voce italiana <select id="vSel"><option value="">Automatica</option>${voci.map(v=>`<option value="${esc(v.name)}" ${dati.voce.voce===v.name?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>
+    apriImp(testa('Voce')+`<label>Voce italiana <select id="vSel"><option value="">Automatica</option>${voci.map(v=>`<option value="${esc(v.name)}" ${dati.voce.voce===v.name?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>
     ${voci.length?'':'<p class="secondo">Nessuna voce italiana elencata dal browser ora: verrà usata quella di sistema con lingua it-IT.</p>'}
     <div class="riga"><label>Velocità <input id="vVel" type="range" min="0.7" max="1.4" step="0.05" value="${dati.voce.velocita}"></label>
     <label>Volume <input id="vVol" type="range" min="0" max="1" step="0.05" value="${dati.voce.volume}"></label></div>
@@ -1974,13 +1976,13 @@ function schermataImp(quale,ritorno){
     $('vProva').onclick=()=>parla((dati.voce.perNome&&nomeUtente()?nomeUtente()+', ':'')+'questa è la voce di Mappa L6e. Tra duecento metri, svolta a destra.',true);
     $('vCmd').onclick=ascoltaComando;
   }else if(quale==='aspetto'||quale==='mappa'){
-    apri(testa(quale==='aspetto'?'Aspetto':'Mappa')+(quale==='aspetto'
+    apriImp(testa(quale==='aspetto'?'Aspetto':'Mappa')+(quale==='aspetto'
       ?`<div class="seg">${[['olografica','Olografica'],['chiara','Chiaro'],['auto','Auto'],['scura','Scura']].map(([v,n])=>`<button data-tema="${v}" class="${dati.tema===v?'on':''}" aria-pressed="${dati.tema===v}">${n}</button>`).join('')}</div>`
       :`<div class="seg">${NOMI_STILE.map((n,i)=>`<button data-stile="${i}" class="${dati.stile===i?'on':''}" aria-pressed="${dati.stile===i}">${n}</button>`).join('')}</div><p class="secondo">Satellite include le etichette stradali.</p>`));
     document.querySelectorAll('[data-tema]').forEach(b=>b.onclick=()=>{dati.tema=b.dataset.tema;dati.temaScelto=true;salva();fonte=0;applicaTema();schermataImp('aspetto')});
     document.querySelectorAll('[data-stile]').forEach(b=>b.onclick=()=>{dati.stile=+b.dataset.stile;fonte=0;mostraTile();salva();schermataImp('mappa')});
   }else if(quale==='dati'){
-    apri(testa('Dati')+`<p class="secondo">Profilo, luoghi, impostazioni, segnalazioni e cronologia: in questo browser e, se hai fatto l’accesso, sul tuo account (${(JSON.stringify(dati).length/1024).toFixed(1).replace('.',',')} KB). Con l’account attivo si sincronizzano anche tra telefono e PC.</p>
+    apriImp(testa('Dati')+`<p class="secondo">Profilo, luoghi, impostazioni, segnalazioni e cronologia: in questo browser e, se hai fatto l’accesso, sul tuo account (${(JSON.stringify(dati).length/1024).toFixed(1).replace('.',',')} KB). Con l’account attivo si sincronizzano anche tra telefono e PC.</p>
     <div class="riga"><button id="esp">Esporta JSON</button><label class="btn">Importa JSON<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
     <div class="riga"><button id="res" class="pericolo">Ripristina dati iniziali</button></div>`);
     $('esp').onclick=esportaDati;
@@ -1991,14 +1993,14 @@ function schermataImp(quale,ritorno){
       Object.assign(scelte,{...PARAM_DEF});dati={...VUOTO(),stile:dati.stile,cluster:dati.cluster,tema:dati.tema};
       muto=false;salva();creaGruppo();disegna();sincronizzaAudio();stato('Dati e parametri veicolo ripristinati');impostazioni()});
   }else if(quale==='segnalazioni'){
-    apri(testa('Segnalazioni')+(dati.segnalazioni.length?dati.segnalazioni.map((x,i)=>`<div class="riga"><span style="flex:1"><b>${esc(x.tipo||'Segnalazione')}</b><br><span class="secondo piccolo">${esc(x.quando||'')} · ${(+x.lat).toFixed(5)}, ${(+x.lon).toFixed(5)}</span></span><button data-seg-del="${i}" aria-label="Elimina segnalazione">✕</button></div>`).join(''):'<p class="secondo">Nessuna. Durante la navigazione il pulsante ⚑ salva una segnalazione solo su questo dispositivo.</p>'));
+    apriImp(testa('Segnalazioni')+(dati.segnalazioni.length?dati.segnalazioni.map((x,i)=>`<div class="riga"><span style="flex:1"><b>${esc(x.tipo||'Segnalazione')}</b><br><span class="secondo piccolo">${esc(x.quando||'')} · ${(+x.lat).toFixed(5)}, ${(+x.lon).toFixed(5)}</span></span><button data-seg-del="${i}" aria-label="Elimina segnalazione">✕</button></div>`).join(''):'<p class="secondo">Nessuna. Durante la navigazione il pulsante ⚑ salva una segnalazione solo su questo dispositivo.</p>'));
     document.querySelectorAll('[data-seg-del]').forEach(b=>b.onclick=()=>{
       const i=+b.dataset.segDel,rimossa=dati.segnalazioni[i];
       dati.segnalazioni.splice(i,1);salva();schermataImp('segnalazioni');
       annullaRapido('Segnalazione eliminata.',()=>{dati.segnalazioni.splice(i,0,rimossa);salva();schermataImp('segnalazioni')});
     });
   }else if(quale==='strade'){
-    apri(testa('Strade per L6e e 50 cc')+`<p class="secondo">Quadricicli leggeri L6e e ciclomotori 50 cc: velocità massima 45 km/h per legge. Il calcolo evita autostrade, tangenziali, superstrade e strade principali, ma OpenStreetMap può essere incompleto su divieti e ZTL: <b>controlla sempre il cartello all’imbocco</b>.</p>
+    apriImp(testa('Strade per L6e e 50 cc')+`<p class="secondo">Quadricicli leggeri L6e e ciclomotori 50 cc: velocità massima 45 km/h per legge. Il calcolo evita autostrade, tangenziali, superstrade e strade principali, ma OpenStreetMap può essere incompleto su divieti e ZTL: <b>controlla sempre il cartello all’imbocco</b>.</p>
     <h2>Può percorrere</h2><div class="gruppo"><div style="padding:12px 14px;line-height:1.55">
     <b>Strade urbane:</b> vie cittadine, quartieri e strade locali, rispettando limiti, Zone 30 e ordinanze comunali.<br><br>
     <b>Strade extraurbane secondarie:</b> provinciali e statali ordinarie non classificate come principali, salvo cartelli di divieto specifici.<br><br>
@@ -2009,7 +2011,7 @@ function schermataImp(quale,ritorno){
     <b>Tangenziali, raccordi e varianti a scorrimento veloce:</b> quasi sempre vietate o con divieto ai 45 km/h, controlla sempre il cartello all’imbocco. Nella zona il sito evita e segnala in particolare SS671 Asse Interurbano di Bergamo, tangenziali di Bergamo e Milano (A51/A52/A58), autostrade A1/A4/A8/A9/A35 e SS36 superstrada; le statali e provinciali ordinarie (exSS11, SS42, SP) restano percorribili salvo divieti.<br><br>
     <b>Strade con divieto esplicito a ciclomotori / L6e:</b> tratti montani, gallerie o ponti con ordinanze locali.</div></div>`);
   }else{
-    apri(testa('Informazioni')+`<p class="secondo">Mappa L6e: percorsi Valhalla motor_scooter senza autostrade, max 45 km/h; mappa Leaflet + OpenStreetMap/CARTO/Esri; ricerca Photon; colonnine Overpass; meteo Open-Meteo. Librerie gratuite: leaflet-rotate (Leaflet base non ruota la mappa, serve per il senso di marcia), qrcodejs (QR generato sul dispositivo), MapLibre GL + OpenFreeMap per la Guida 3D (caricato solo quando la apri; auto sprite disegnata sul dispositivo e ancorata alle coordinate, resa pulita non fotorealistica; edifici, corsie e limiti solo se OpenStreetMap li dichiara, batteria stimata dai calcoli e non letta dal veicolo).</p>
+    apriImp(testa('Informazioni')+`<p class="secondo">Mappa L6e: percorsi Valhalla motor_scooter senza autostrade, max 45 km/h; mappa Leaflet + OpenStreetMap/CARTO/Esri; ricerca Photon; colonnine Overpass; meteo Open-Meteo. Librerie gratuite: leaflet-rotate (Leaflet base non ruota la mappa, serve per il senso di marcia), qrcodejs (QR generato sul dispositivo), MapLibre GL + OpenFreeMap per la Guida 3D (caricato solo quando la apri; auto sprite disegnata sul dispositivo e ancorata alle coordinate, resa pulita non fotorealistica; edifici, corsie e limiti solo se OpenStreetMap li dichiara, batteria stimata dai calcoli e non letta dal veicolo).</p>
     <h2>Installa su iPhone</h2><p class="secondo">Apri il sito via https in Safari → Condividi → Aggiungi alla schermata Home: manifest e service worker (sw.js) sono già configurati, l’app si riapre anche offline e le tile già viste restano nella cache mappa-l6e-tile-v1. Da file locale la PWA non si attiva e GPS/cache richiedono https o localhost.</p>
     <h2>Limiti</h2><p class="secondo">GPS e voce possono fermarsi a schermo bloccato o in background. Senza account i dati restano sul singolo dispositivo; con l’account si sincronizzano via Firebase. Limiti di velocità, ZTL e divieti OpenStreetMap possono essere incompleti.</p>`);
   }
