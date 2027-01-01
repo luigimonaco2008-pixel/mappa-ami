@@ -599,7 +599,7 @@ function mostraTile(){
   const stile=dati.stile; /* Normale resta chiara anche in tema scuro: la scelta è dell'utente */
   const olo=document.documentElement.dataset.tema==='olografica';
   const urls=stile===1?[esri('World_Imagery'),esri('World_Street_Map')]
-    :stile===2||olo?[carto('dark_all'),esri('Canvas/World_Dark_Gray_Base'),esri('World_Street_Map')]
+    :stile===2||olo?[esri('Canvas/World_Dark_Gray_Base'),esri('World_Street_Map')]
     :[esri('World_Street_Map'),'https://tile.openstreetmap.org/{z}/{x}/{y}.png']; /* fallback sicuro a catena */
   okT=koT=0;
   if(fonte>=urls.length){stato((navigator.onLine?'Connessione instabile':'Offline')+': mappa non disponibile, punti e dati restano sul dispositivo');return}
@@ -609,7 +609,7 @@ function mostraTile(){
   strato.on('tileload',()=>{okT++;clearTimeout(attesaT);if(!koT)stato(fonte?'Online (mappa di riserva)':'Online')});
   strato.on('tileerror',()=>{koT++;stato('Connessione instabile');if(koT>=4&&koT>okT)cambia()});
   strato.addTo(map);
-  if(stile===1){etichette=L.layerGroup([L.tileLayer(esri('Reference/World_Transportation'),{maxZoom:19}),L.tileLayer(esri('Reference/World_Boundaries_and_Places'),{maxZoom:19})]).addTo(map)}
+  if(stile===1||stile===2||document.documentElement.dataset.tema==='olografica'){etichette=L.layerGroup([L.tileLayer(esri('Reference/World_Transportation'),{maxZoom:19}),L.tileLayer(esri('Reference/World_Boundaries_and_Places'),{maxZoom:19})]).addTo(map)}
 }
 $('stile').onclick=()=>{dati.stile=(dati.stile+1)%3;fonte=0;mostraTile();salva();stato('Stile mappa: '+NOMI_STILE[dati.stile]+(dati.stile===1?' con etichette':''))};
 addEventListener('offline',()=>stato('Offline: punti e luoghi salvati restano disponibili'));
