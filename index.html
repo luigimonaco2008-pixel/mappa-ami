@@ -443,7 +443,8 @@ const chiaveP=p=>String(p.nome).normalize('NFKC').trim().toLowerCase()+'|'+(+p.l
 
 /* ---------- rete con timeout, annulla e secondi ---------- */
 const richiesteAttive=new Set();let ultimaRete=0;
-function annullaTutto(){richiesteAttive.forEach(c=>c.abort(new Error('annullato')))}
+function annullaTutto(utente){richiesteAttive.forEach(c=>c.abort(new Error('annullato')));
+  if(utente){stato('Annullato');if(typeof arrivo!=='undefined'&&arrivo&&!rotta){arrivo=null;if(typeof pannello==='function')pannello()}}}
 async function rete(url,opz={},secondi=60,etichetta='Carico'){
   const inizio=Date.now(),ctrl=new AbortController(),mio=++ultimaRete;
   richiesteAttive.add(ctrl);
@@ -838,7 +839,7 @@ function esplora(){
 }
 async function mostraCategoria(c){
   filtro=c;scelto=null;
-  if(c==='Colonnine'&&!colonnine.length){apri('<h1>Colonnine</h1><p class="secondo">Le cerco…</p><div class="riga"><button id="annullaRete">Annulla</button></div>');$('annullaRete').onclick=annullaTutto;
+  if(c==='Colonnine'&&!colonnine.length){apri('<h1>Colonnine</h1><p class="secondo">Le cerco…</p><div class="riga"><button id="annullaRete">Annulla</button></div>');$('annullaRete').onclick=()=>annullaTutto(true);
     try{await caricaColonnine()}catch(e){stato(e.message)}}
   disegna();
   if(c==='Tutti'){home();return}
@@ -1024,7 +1025,7 @@ async function distanzeStradali(da,punti){
 async function colonninaPiuVicina(){
   strada.clearLayers();rotta=null;
   apri(`<h1>Colonnina più vicina</h1><p class="secondo">Cerco la tua posizione e le colonnine con presa adatta al veicolo…</p><div class="riga"><button id="annullaRete">Annulla</button></div>`);
-  $('annullaRete').onclick=annullaTutto;
+  $('annullaRete').onclick=()=>annullaTutto(true);
   try{
     const [pos,lista]=await Promise.all([posizioneUtente(),caricaColonnine()]);
     const da=pos||luogoSpeciale('Casa')||(partenza.id!=='centro-fallback'?partenza:null);
@@ -1364,7 +1365,7 @@ function pannello(errore){
   $('pillCaldo').onclick=()=>controlloRapido('caldo');
   if($('pillVelocita'))$('pillVelocita').onclick=()=>controlloRapido('velocita');
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tappe.splice(+b.dataset.t,1);calcola()});
-  if($('annullaRete'))$('annullaRete').onclick=annullaTutto;
+  if($('annullaRete'))$('annullaRete').onclick=()=>annullaTutto(true);
   if($('rip'))$('rip').onclick=()=>calcola();
   if(rotta){
     $('via').onclick=()=>{if(navigando){ferma();pannello();return}avvia()};
@@ -1500,7 +1501,7 @@ async function confini(){
   const origineConfini=luogoSpeciale('Casa')||(partenza.id!=='centro-fallback'?partenza:null);
   if(!origineConfini){partiDaCasa(()=>confini());return}
   apri(`<h1>Confini di autonomia</h1><p class="secondo">Calcolo le aree raggiungibili da ${esc(origineConfini.speciale==='Casa'?'Casa':origineConfini.nome)} sulle strade vere, senza autostrade, con carica, riserva, meteo e riscaldamento attuali…</p><div class="riga"><button id="annullaRete">Annulla</button></div>`);
-  $('annullaRete').onclick=annullaTutto;
+  $('annullaRete').onclick=()=>annullaTutto(true);
   try{
     partenza=origineConfini;partenzaManuale=true;arrivo=null;await caricaMeteo();
     const f=fattoreMeteoPeso(scelte.caldo),pieno=(scelte.caldo?45:62)*f.f;
