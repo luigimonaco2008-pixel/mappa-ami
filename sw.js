@@ -1,8 +1,8 @@
 /* Mappa L6e service worker: app shell in cache, tile viste in cache runtime.
    Offline dichiarato: senza rete restano app, luoghi salvati e tile gia viste;
    percorsi, colonnine, meteo e ricerca richiedono internet. */
-const SHELL = 'mappa-l6e-shell-v16';
-const TILE = 'mappa-l6e-tile-v16';
+const SHELL = 'mappa-l6e-shell-v17';
+const TILE = 'mappa-l6e-tile-v17';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

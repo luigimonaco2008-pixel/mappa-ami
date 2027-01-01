@@ -10,15 +10,15 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Mappa L6e">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="anonymous">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin="anonymous"></script>
 <!-- leaflet-rotate (gratuito, MIT): Leaflet base non ruota la mappa; serve per orientarla nel senso di marcia -->
-<script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
+<script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js" integrity="sha384-AAtyl9JHQBqlnEErmUPpMUw8Jn8jnk9JO+Crbj5Kni3PWLGTkUWotBj9KQZ5cPIG" crossorigin="anonymous"></script>
 <!-- qrcodejs (gratuito, MIT): genera il QR "Invia al telefono" sul dispositivo, nessun server -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <style>
 :root{--vetro:rgba(250,250,252,.86);--vetro2:rgba(255,255,255,.96);--testo:#1c1c1e;--secondo:#55555c;--linea:rgba(60,60,67,.18);--blu:#007aff;--bluTesto:#005fc4;--verde:#248a3d;--arancio:#c93400;--rosso:#d70015;--campo:rgba(118,118,128,.12);--ombra:0 8px 28px rgba(0,0,0,.16);--navScuro:rgba(28,28,30,.92)}
 html[data-tema=scura]{--vetro:rgba(28,28,30,.86);--vetro2:rgba(36,36,38,.96);--testo:#f5f5f7;--secondo:#c7c7cc;--linea:rgba(255,255,255,.16);--bluTesto:#64b5ff;--campo:rgba(118,118,128,.24);--ombra:0 8px 28px rgba(0,0,0,.5)}
@@ -367,16 +367,32 @@ const FIREBASE_CONFIG={
   facebook:false,
   apple:false
 };
-const VUOTO=()=>({v:3,luoghi:[],mod:{},tolti:[],stile:0,cluster:true,tema:'auto',cronologia:[],ricerche:[],param:null,profilo:{nome:'',cognome:''},voce:{attiva:true,voce:'',velocita:1,volume:1,perNome:false},segnalazioni:[],guida3d:true,qualitaRidotta:false,aggiornatoIl:0});
+const VUOTO=()=>({v:3,luoghi:[],mod:{},tolti:[],stile:0,cluster:true,tema:'auto',cronologia:[],ricerche:[],param:null,profilo:{nome:'',cognome:''},voce:{attiva:true,voce:'',velocita:1,volume:1,perNome:false},segnalazioni:[],guida3d:true,qualitaRidotta:false,ricalcola:false,aggiornatoIl:0});
 let dati=VUOTO(),avviso='',sospeso=false;
+/* Migrazione chiavi legacy ami-*: eseguita una sola volta all'avvio.
+   Legge le vecchie chiavi, restituisce i dati grezzi da validare e
+   copia flag/colonnine sulle chiavi nuove. Scrittura sempre su CHIAVE. */
+function migraDatiLegacy(){
+  const out={raw:null,vecchio:null,corrotto:null};
+  try{
+    out.raw=localStorage.getItem(CHIAVE)||CHIAVI_LEGACY.map(k=>localStorage.getItem(k)).find(v=>v&&v.includes('"luoghi"'));
+    if(!out.raw)out.vecchio=JSON.parse(localStorage.getItem('ami-maps')||'null');
+    if(localStorage.getItem('ami-ospite')==='1'&&!localStorage.getItem('mappa-l6e-ospite'))localStorage.setItem('mappa-l6e-ospite','1');
+    if(localStorage.getItem('ami-posizione-rifiutata')==='1'&&!localStorage.getItem('mappa-l6e-posizione-rifiutata'))localStorage.setItem('mappa-l6e-posizione-rifiutata','1');
+    if(!localStorage.getItem('mappa-l6e-colonnine')&&localStorage.getItem('ami-colonnine'))localStorage.setItem('mappa-l6e-colonnine',localStorage.getItem('ami-colonnine'));
+  }catch(e){}
+  out.corrotto=()=>{try{return localStorage.getItem(CHIAVE)||CHIAVI_LEGACY.map(k=>localStorage.getItem(k)).find(Boolean)||''}catch(_){return ''}};
+  return out;
+}
+const LEGACY=migraDatiLegacy();
 let utenteAccount=null,fb=null,ultimaSync=0,syncTimer=0,stopSnapshot=null,applicandoCloud=false,cloudInAttesa=null,ultimoCloudTs=0,eliminandoAccount=false;
 try{
-  const raw=localStorage.getItem(CHIAVE)||CHIAVI_LEGACY.map(k=>localStorage.getItem(k)).find(v=>v&&v.includes('"luoghi"'));
+  const raw=LEGACY.raw;
   if(raw){const d=JSON.parse(raw);if(d.v!==3||!Array.isArray(d.luoghi))throw 0;dati={...VUOTO(),...d}}
-  else{const vecchio=JSON.parse(localStorage.getItem('ami-maps')||'null');
+  else{const vecchio=LEGACY.vecchio;
     if(vecchio&&Array.isArray(vecchio.punti)){dati.luoghi=vecchio.punti.map(p=>({...p,cat:'Miei',icona:p.icona||'pin'}));dati.mod=vecchio.mod||{};dati.tolti=vecchio.tolti||[];dati.stile=vecchio.stile||0;dati.param=vecchio.param||null}}
 }catch(e){
-  try{localStorage.setItem(CHIAVE+'-corrotto',localStorage.getItem(CHIAVE)||CHIAVI_LEGACY.map(k=>localStorage.getItem(k)).find(Boolean)||'')}catch(_){}
+  try{localStorage.setItem(CHIAVE+'-corrotto',LEGACY.corrotto())}catch(_){}
   avviso='Dati salvati illeggibili: ne ho tenuto una copia, non ho cancellato nulla.';
 }
 /* validazione dati salvati: scarta solo le voci malformate, non tutto l'archivio */
@@ -394,6 +410,7 @@ dati.voce={attiva:true,voce:'',velocita:1,volume:1,perNome:false,...(dati.voce&&
 dati.segnalazioni=Array.isArray(dati.segnalazioni)?dati.segnalazioni.filter(x=>x&&Number.isFinite(+x.lat)&&Number.isFinite(+x.lon)):[];
 dati.guida3d=dati.guida3d!==false; /* Guida 3D attiva di default, spegnibile in Impostazioni */
 dati.qualitaRidotta=dati.qualitaRidotta===true;
+dati.ricalcola=dati.ricalcola===true; /* migrazione: assente = false */
 dati.aggiornatoIl=+dati.aggiornatoIl||0; /* vecchi dati senza timestamp: 0, si caricano uguale */
 const PARAM_DEF={caldo:false,carica:100,ar:true,prezzo:0.30,batt:5.5,ore:3.5,vmax:45,velViaggio:45,peso:75,riserva:15,autTot:75};
 const scelte={...PARAM_DEF};
@@ -415,7 +432,7 @@ function salva(){dati.param={...scelte};if(!applicandoCloud)dati.aggiornatoIl=Da
 setInterval(()=>sospeso&&salva(),15000);
 addEventListener('beforeunload',e=>{if(sospeso)e.preventDefault()});
 let colonnine=[],colonnineQuando=0;
-try{const c=JSON.parse(localStorage.getItem('mappa-l6e-colonnine')||localStorage.getItem('ami-colonnine'));
+try{const c=JSON.parse(localStorage.getItem('mappa-l6e-colonnine'));
   if(Array.isArray(c)){colonnine=c;colonnineQuando=0} /* vecchia cache senza data: da aggiornare */
   else if(c&&Array.isArray(c.lista)){colonnine=c.lista;colonnineQuando=+c.quando||0}}catch(e){}
 const COLONNINE_MAX_MS=7*24*3600*1000;
@@ -467,14 +484,20 @@ let scritte=0;
 const Tile=L.TileLayer.extend({createTile(c,done){
   if(!usaCache)return L.TileLayer.prototype.createTile.call(this,c,done);
   const img=document.createElement('img'),url=this.getTileUrl(c);img.alt='';
+  let blobUrl=null,finita=false;
+  const chiudi=(err)=>{if(finita)return;finita=true;
+    if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null} /* niente leak, anche in errore */
+    done(err||null,img)};
   (async()=>{
     const cache=await caches.open('mappa-l6e-tile-v1');let r=await cache.match(url);if(!r){try{r=await (await caches.open('ami-tile-v1')).match(url)}catch(e){}}
     if(!r){r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error(r.status);
       cache.put(url,r.clone()).catch(()=>{});
       if(++scritte%100===0){const k=await cache.keys();k.slice(0,Math.max(0,k.length-600)).forEach(x=>cache.delete(x))}}
-    const blob=URL.createObjectURL(await r.blob());
-    img.onload=()=>{URL.revokeObjectURL(blob);done(null,img)};img.onerror=e=>done(e,img);img.src=blob;
-  })().catch(e=>done(e,img));
+    blobUrl=URL.createObjectURL(await r.blob());
+    img.onload=()=>chiudi(null);
+    img.onerror=e=>chiudi(e instanceof Error?e:new Error('tile non caricata'));
+    img.src=blobUrl;
+  })().catch(e=>chiudi(e));
   return img;
 }});
 const esri=n=>`https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
@@ -514,7 +537,7 @@ let partenza=dati.luoghi.find(x=>x.speciale==='Casa')||CENTRO_FALLBACK,arrivo=nu
 let posizioneGPS=null,watchPosizioneId=null,partenzaManuale=false,avviaDopoCalcolo=null;
 /* stato unico navigazione/voce/GPS: dichiarato qui, mai riassegnato come funzione */
 let aggiungi=false,vuoleSalvaGps=false,vuoleGps=false,pendingSpeciale=null;
-let segui=null,punto=null,passoOra=-1,seguiMappa=true,ricalcola=false,ultimoRic=0,muto=!dati.voce.attiva,wakeLock=null;
+let segui=null,punto=null,passoOra=-1,seguiMappa=true,ricalcola=dati.ricalcola===true,ultimoRic=0,muto=!dati.voce.attiva,wakeLock=null;
 let annunciato=-1,annunciatoSvolta=-1,navigando=false,avvisoColonnina=false;
 let suggLista=[],suggAperta=false,impScroll=0,ritornoImp=null,ultimoDetto='',dettoQuando=0,swAttivo=false;
 let cercaPartenza=false; /* la ricerca sta scegliendo la partenza, non la destinazione */
@@ -530,7 +553,7 @@ let sequenzaAvvio=true; /* 1 consenso posizione, 2 accesso oppure ospite */
 function dopoPosizione(){
   if(!sequenzaAvvio)return;
   sequenzaAvvio=false;
-  let ospite=false;try{ospite=localStorage.getItem(OSPITE)==='1'||localStorage.getItem('ami-ospite')==='1'}catch(e){}
+  let ospite=false;try{ospite=localStorage.getItem(OSPITE)==='1'}catch(e){}
   if(utenteAccount||ospite||!accountConfigurato())return;
   $('accessoIniziale').style.display='flex';
 }
@@ -576,7 +599,7 @@ function richiediPosizione(centra){
   },{enableHighAccuracy:true,timeout:12000,maximumAge:10000});
 }
 async function chiediPosizioneAllAvvio(){
-  let rifiutata=false;try{rifiutata=localStorage.getItem(POS_RIFIUTATA)==='1'||localStorage.getItem('ami-posizione-rifiutata')==='1'}catch(e){}
+  let rifiutata=false;try{rifiutata=localStorage.getItem(POS_RIFIUTATA)==='1'}catch(e){}
   if(rifiutata||!navigator.geolocation){dopoPosizione();return} /* scelta ricordata: non insistere */
   let statoPermesso='';
   try{const q=await navigator.permissions.query({name:'geolocation'});statoPermesso=q.state;
@@ -661,6 +684,7 @@ if(window.visualViewport){visualViewport.addEventListener('resize',aggiornaViewp
 addEventListener('orientationchange',()=>setTimeout(aggiornaViewport,150));
 aggiornaViewport();
 let vistaSeq=0;const invalida=()=>{vistaSeq++};
+const diffAlt=t=>{const dk=Math.round((t.km-rotta.km)*10)/10,dm=Math.round(t.min-rotta.min);const segno=v=>(v>0?'+':'')+String(v).replace('.',',');return segno(dk)+' km · '+segno(dm)+' min'};
 const distTxt=k=>k<1?Math.round(k*1000)+' m':k.toFixed(1).replace('.',',')+' km';
 
 /* ---------- luoghi intelligenti e cronologia ricerche ---------- */
@@ -1037,11 +1061,18 @@ const COSTING_VEICOLO=()=>({top_speed:Math.min(45,scelte.vmax||45,scelte.velViag
 /* Strade vietate note zona Bergamo/Milano: SS671 Asse Interurbano, tangenziali
    Bergamo/Milano (A51/A52/A58), autostrade A1/A4/A8/A9/A35, SS36 superstrada.
    NON bloccate le statali/provinciali ordinarie (exSS11, SS42, SP...). */
-const VIETATA_RE=/SS\s?671|SS\s?36|asse interurbano|tangenziale|superstrada|raccordo autostradale|variante a scorrimento|scorrimento veloce|autostrada|A\d{1,2}|E\d{2,3}/i;
-function nomeVietato(n){return !!n&&!/^via autostrada$/i.test(n.trim())&&VIETATA_RE.test(n)}
+/* Word boundary reali: intercetta sigle attaccate (SS671, A51) e nomi
+   composti, senza falsi positivi su vie cittadine omonime. */
+const VIETATA_RE=/\b(?:SS\s?(?:671|36)|A\d{1,2}|E\d{2,3})\b|\basse\s+interurbano\b|\btangenziale\b|\bsuperstrada\b|\braccordo\s+autostradale\b|\bvariante\s+a\s+scorrimento\b|\bscorrimento\s+veloce\b|\bautostrada\b/i;
+const VIA_CITTADINA_RE=/^(?:via|viale|piazza|corso|largo|strada\s+comunale)\s+(?:della\s+|del\s+|di\s+)?(?:autostrada|tangenziale|superstrada)$/i;
+function nomeVietato(n){return !!n&&!VIA_CITTADINA_RE.test(String(n).trim())&&VIETATA_RE.test(n)}
 function stradeVietate(passi,pts){
   const out=[];
-  (passi||[]).forEach(m=>{(m.street_names||[]).forEach(n=>{
+  (passi||[]).forEach(m=>{
+    /* anche instruction/riferimenti di imbocco: «prendi lo svincolo per A4» */
+    const testi=[...(m.street_names||[])];
+    if(m.instruction&&/\b(?:svincolo|imbocco|raccordo|ingresso|uscita)\b/i.test(m.instruction))testi.push(m.instruction);
+    testi.forEach(n=>{
     if(nomeVietato(n)&&!out.some(x=>x.nome===n)){
       const inizio=pts&&pts[m.begin_shape_index];
       const meta=pts&&pts[Math.floor(((m.begin_shape_index||0)+(m.end_shape_index||0))/2)];
@@ -1091,7 +1122,12 @@ function fattoreMeteoPeso(caldo){
   return{f,note:note.join(' · ')};
 }
 function stima(caldo){
-  const pieno=(caldo?45:62)*fattoreMeteoPeso(caldo).f;
+  /* Modello coerente: autonomia nominale impostata (scelte.autTot, km a
+     carica piena in condizioni ideali) scalata dai fattori reali.
+     Riferimento storico: con autTot=75, 62 km senza riscaldamento e
+     45 km con riscaldamento, prima di meteo/peso. km/% in UI usano
+     sempre autTot, quindi nominale e stimata restano confrontabili. */
+  const pieno=scelte.autTot*(caldo?45/75:62/75)*fattoreMeteoPeso(caldo).f;
   const aut=pieno*scelte.carica/100,km=rotta.km,su=rotta.su||0,giu=rotta.giu||0;
   const serve=scelte.ar?2*km+1.5*(su+giu)/100:km+2*su/100;
   const kwh=serve/pieno*scelte.batt;
@@ -1187,7 +1223,7 @@ function risultati(){
   <p class="secondo piccolo"><b>ZTL e divieti locali:</b> verifica ordinanze e cartelli, non sempre consentiti agli elettrici. Il percorso è calcolato evitando autostrade, tangenziali e strade principali, ma non è una garanzia di legalità: i cartelli reali prevalgono.</p><p><b>${v.resto<0?'La batteria non basta':sottoRiserva?`Al limite: sotto la riserva di ${battTxt(scelte.riserva)}`:'Ci arrivi con riserva'}</b><br>
   Solo andata: ${distTxt(rotta.km)}, circa ${Math.round(rotta.min)} min${scelte.velViaggio<45?' (tempo stimato/rivisto a velocità di crociera '+scelte.velViaggio+' km/h: è una stima, traffico e soste esclusi)':''}.${scelte.ar?`<br>Andata e ritorno: ${distTxt(rotta.km*2)}, circa ${Math.round(rotta.min*2)} min (ritorno stimato uguale).`:''}<br>
   ${rotta.su!==null?`Salita all’andata ${Math.round(rotta.su)} m, discesa ${Math.round(rotta.giu)} m.`:'<b>Altimetria non disponibile: stima in piano, ottimistica.</b>'}<br>
-  <span class="secondo piccolo">${esc(fattoreMeteoPeso(scelte.caldo).note)}. Correzioni meteo/peso sono ipotesi, non dati del costruttore.</span></p>
+  <span class="secondo piccolo">Autonomia <b>nominale impostata</b>: ${scelte.autTot} km a carica piena. Autonomia <b>stimata reale per questo percorso</b>: circa ${Math.round(v.aut)} km con la carica attuale (${scelte.carica}%), riscaldamento ${scelte.caldo?'acceso':'spento'}. ${esc(fattoreMeteoPeso(scelte.caldo).note)}. Correzioni meteo/peso sono ipotesi, non dati del costruttore: è una stima, non telemetria.</span></p>
   <table><tr><th></th><th>Spento</th><th>Acceso</th></tr>
   ${riga('Autonomia con questa carica',x=>x.aut.toFixed(0)+' km')}${riga('Km equivalenti',x=>x.serve.toFixed(0)+' km')}
   ${riga('Residuo batteria',x=>x.resto<0?'non basta':battTxt(x.resto))}${riga('Energia',x=>x.kwh.toFixed(1).replace('.',',')+' kWh')}
@@ -1257,7 +1293,7 @@ function controlloRapido(tipo){
       const pv=$('pillVelocita');if(pv)pv.innerHTML='<small>Velocità crociera</small>'+scelte.velViaggio+' km/h';salva();risultati()};
   }else if(tipo==='caldo'){
     box.innerHTML=`<div class="rapido"><h3>Riscaldamento</h3>
-     <p class="secondo">Acceso riduce l'autonomia stimata (da 62 a circa 45 km a carica piena, prima di meteo e peso).</p>
+     <p class="secondo">Acceso riduce l'autonomia stimata reale rispetto alla nominale impostata (circa −27% a carica piena, prima di meteo e peso).</p>
      <div class="gruppo" style="margin:0"><button class="rigaMenu" id="rapCaldo" role="switch" aria-checked="${scelte.caldo}"><span><b>Riscaldamento</b></span><span class="interr ${scelte.caldo?'on':''}" aria-hidden="true"></span></button></div>${chiudi}</div>`;
     $('rapCaldo').onclick=()=>{scelte.caldo=!scelte.caldo;salva();risultati();const pc=$('pillCaldo');if(pc){pc.classList.toggle('on',scelte.caldo);pc.innerHTML='<small>Riscaldamento</small>'+(scelte.caldo?'Acceso':'Spento')}controlloRapido('caldo');controlloRapido('caldo')};
   }else{
@@ -1336,7 +1372,7 @@ function pannello(errore){
     if($('anteprima'))$('anteprima').onclick=anteprima;
     if($('inviaTel'))$('inviaTel').onclick=inviaTelefono;
     $('muto').onclick=()=>{alternaAudio();pannello()};
-    $('devBtn').onclick=()=>{ricalcola=!ricalcola;pannello()};
+    $('devBtn').onclick=()=>{ricalcola=!ricalcola;dati.ricalcola=ricalcola;salva();pannello()};
     $('cond').onclick=condividi;
     $('pref').onclick=()=>modulo({nome:arrivo.nome,note:arrivo.note||'',lat:arrivo.lat,lon:arrivo.lon,icona:'pin'});
     $('annullaRotta').onclick=()=>{arrivo=null;tappe=[];calcola()};
@@ -1447,7 +1483,14 @@ function segnalaOra(){
   salva();stato('Segnalazione salvata solo su questo dispositivo');parla('Segnalazione salvata sul dispositivo.');
 }
 function cercaDaNav(){ferma();home();setTimeout(()=>$('q').focus(),50)}
-map.on('dragstart',()=>{seguiMappa=false;const g=$('guida');if(navigando&&g.style.display==='block'&&!$('tornaSegui'))g.innerHTML+='<br><button id="tornaSegui" class="primario">Segui la mia posizione</button>';const b=$('tornaSegui');if(b)b.onclick=()=>{seguiMappa=true}});
+map.on('dragstart',()=>{ /* unico handler: navigazione 2D + ricentra */
+  seguiMappa=false;
+  if(!navigando)return;
+  $('navRicentra').style.display='block';
+  const g=$('guida');
+  if(g.style.display==='block'&&!$('tornaSegui'))g.innerHTML+='<br><button id="tornaSegui" class="primario">Segui la mia posizione</button>';
+  const b=$('tornaSegui');if(b)b.onclick=()=>{seguiMappa=true;$('navRicentra').style.display='none'};
+});
 
 /* ---------- confini di autonomia ---------- */
 let confiniOn=false;
@@ -2063,13 +2106,26 @@ function aggiornaNav2d(prossima,poi,distSvoltaM,restantiKm,minRest,vel){
   $('navResto').textContent=distTxt(restantiKm)+' · arrivo '+new Date(Date.now()+minRest*60000).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   if(vel!=null)$('navVelVal').textContent=Math.round(vel);
 }
+let limitePos=null,limiteCtrl=null;
 async function aggiornaLimite(p){
-  if(Date.now()-limiteQuando<30000)return;limiteQuando=Date.now();
-  try{const q=`[out:json][timeout:10];way(around:35,${p.lat},${p.lng})[maxspeed];out tags 1;`;
-    const d=await rete('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})},15,'Limite');
+  /* Overpass è un servizio gratuito condiviso: al massimo una chiamata
+     ogni 60 s e solo dopo essersi spostati di almeno 175 m. Errori e
+     timeout sono silenziosi: il limite è un aiuto, non deve bloccare. */
+  const ora=Date.now();
+  const spostato=!limitePos||map.distance([limitePos.lat,limitePos.lng],[p.lat,p.lng])>=175;
+  if(ora-limiteQuando<60000||!spostato)return;
+  limiteQuando=ora;limitePos={lat:p.lat,lng:p.lng};
+  if(limiteCtrl)limiteCtrl.abort();
+  limiteCtrl=new AbortController();
+  const scad=setTimeout(()=>limiteCtrl.abort(),6000);
+  try{const q=`[out:json][timeout:5];way(around:35,${p.lat},${p.lng})[maxspeed];out tags 1;`;
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q}),signal:limiteCtrl.signal});
+    if(!r.ok)return;
+    const d=await r.json();
     const ms=d.elements&&d.elements[0]&&d.elements[0].tags.maxspeed;
     $('navLimiteVal').textContent=ms?String(ms).replace(/[^0-9]/g,'')||'—':'—';
-  }catch(e){$('navLimiteVal').textContent='—'}
+  }catch(e){/* silenzioso: resta l'ultimo limite noto */}
+  finally{clearTimeout(scad)}
 }
 function avviaNavigazione(){
   if(navigando)return;
@@ -2159,12 +2215,11 @@ $('navAlt').onclick=async()=>{
     alternativeLayer=L.layerGroup().addTo(map);
     (r.alternates||[]).forEach(alt=>{const t=leggi(alt.trip);
       L.polyline(t.pts,{color:'#8e8e93',weight:6,opacity:.85}).addTo(alternativeLayer)
-        .bindTooltip('Alternativa: '+distTxt(t.km)+', circa '+Math.round(t.min)+' min').on('click',()=>{
+        .bindTooltip('Alternativa: '+distTxt(t.km)+', circa '+Math.round(t.min)+' min ('+diffAlt(t)+' vs attuale)').on('click',()=>{
           rotta={...t,da:rotta.da,a:rotta.a};disegnaRotta(false);stato('Alternativa scelta: '+distTxt(t.km));parla('Percorso alternativo scelto.')})});
-    stato((r.alternates||[]).length?'Alternative in grigio: toccane una per sceglierla':'Nessuna alternativa trovata');
+    stato((r.alternates||[]).length?'Alternative in grigio: '+(r.alternates||[]).map(alt=>diffAlt(leggi(alt.trip))).join(' · ')+' — toccane una per sceglierla':'Nessuna alternativa trovata');
   }catch(e){stato('Alternative non disponibili: '+e.message)}
 };
-map.on('dragstart',()=>{if(navigando){seguiMappa=false;$('navRicentra').style.display='block'}});
 
 /* PWA: service worker solo via http/https (da file non si attiva, dichiarato) */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
@@ -2178,10 +2233,15 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
    custom layer: su iPhone Safari si deformava a triangoli neri, mentre la
    sprite e' identica e stabile su ogni dispositivo. Edifici/corsie/limiti
    solo se OpenStreetMap li dichiara. */
+const SRI_RISORSE={
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css':'sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js':'sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj'
+};
 function caricaRisorsa(url,tipo){
   return new Promise((ok,ko)=>{
     const el=tipo==='css'?document.createElement('link'):document.createElement('script');
     if(tipo==='css'){el.rel='stylesheet';el.href=url}else{el.src=url;el.async=true}
+    if(SRI_RISORSE[url]){el.integrity=SRI_RISORSE[url];el.crossOrigin='anonymous'}
     el.onload=()=>ok();el.onerror=()=>ko(new Error('libreria non caricata: '+url));
     document.head.appendChild(el);
   });
@@ -2614,7 +2674,7 @@ $('g3Alt').onclick=async()=>{
     G3.mappa.getSource('alternative3d').setData({type:'FeatureCollection',
       features:alt.map(t=>({type:'Feature',geometry:{type:'LineString',coordinates:t.pts.map(p=>[p[1],p[0]])}}))});
     box.innerHTML=testaAlternative3d()+(alt.length
-      ?alt.map((t,i)=>`<button data-alt3d="${i}">Alternativa ${i+1}: ${distTxt(t.km)}, circa ${Math.round(t.min)} min${t.vietate.length?' · ⚠ possibile strada vietata':''}</button>`).join('')
+      ?alt.map((t,i)=>`<button data-alt3d="${i}">Alternativa ${i+1}: ${distTxt(t.km)}, circa ${Math.round(t.min)} min · <b>${diffAlt(t)}</b> vs attuale${t.vietate.length?' · ⚠ possibile strada vietata':''}</button>`).join('')
       :'<span style="color:#c7c7cc">Nessuna alternativa trovata.</span>');
     collegaChiudiAlternative3d();
     box.querySelectorAll('[data-alt3d]').forEach(b=>b.onclick=()=>{
