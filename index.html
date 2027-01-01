@@ -239,6 +239,47 @@ body.guida3d #nav{display:none!important}
 
 .accBtn{display:flex;width:100%;min-height:48px;border-radius:14px;margin-top:8px;font-weight:600;background:var(--campo);color:var(--testo)}
 .accBtn:disabled{opacity:.45;cursor:default}
+
+/* ===== Tema Notte Olografica (riferimento cyber-glass) =====
+   Contrasto: testo #f4f7ff su vetro blu notte, secondario #a9b7d9;
+   accenti ciano/viola solo su bordi, icone e CTA, mai sul testo lungo. */
+html[data-tema=olografica]{--vetro:rgba(14,23,48,.72);--vetro2:rgba(10,17,38,.92);--testo:#f4f7ff;--secondo:#a9b7d9;--linea:rgba(120,200,255,.28);--blu:#22d3ee;--bluTesto:#7dd3fc;--campo:rgba(56,89,199,.22);--ombra:0 12px 36px rgba(2,6,23,.65),0 0 0 1px rgba(125,211,252,.08),inset 0 1px 0 rgba(255,255,255,.14)}
+html[data-tema=olografica] body{background:#070b18}
+html[data-tema=olografica] .vetro,html[data-tema=olografica] #foglio,html[data-tema=olografica] #suggerimenti,html[data-tema=olografica] #cerca{
+ background:linear-gradient(160deg,rgba(23,37,84,.78),rgba(7,11,24,.82) 55%,rgba(43,16,85,.72));
+ backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+ border:1px solid rgba(125,211,252,.35);
+ box-shadow:0 12px 36px rgba(2,6,23,.65),inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 24px rgba(56,189,248,.08)}
+html[data-tema=olografica] #foglio{border-radius:28px 28px 0 0}
+html[data-tema=olografica] #maniglia i{background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6)}
+html[data-tema=olografica] #cerca{border-radius:999px}
+html[data-tema=olografica] #q{color:#f4f7ff}
+html[data-tema=olografica] #q::placeholder{color:#a9b7d9}
+html[data-tema=olografica] .gruppo,html[data-tema=olografica] .carta,html[data-tema=olografica] .azioniFisse{
+ background:linear-gradient(160deg,rgba(30,48,105,.55),rgba(10,17,38,.65));border:1px solid rgba(125,211,252,.22)}
+html[data-tema=olografica] .azioneBlu,html[data-tema=olografica] .primario,html[data-tema=olografica] .avviaGrande{
+ background:linear-gradient(120deg,#0891b2,#2563eb 55%,#7c3aed);color:#fff;border:1px solid rgba(165,243,252,.5);
+ box-shadow:0 8px 24px rgba(37,99,235,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+html[data-tema=olografica] .azioneVerde{background:linear-gradient(120deg,#0e7490,#155e75);color:#ecfeff;border:1px solid rgba(103,232,249,.45)}
+html[data-tema=olografica] .carta{border-radius:22px}
+html[data-tema=olografica] .pillola{background:rgba(30,48,105,.55);border:1px solid rgba(125,211,252,.3);color:#f4f7ff}
+html[data-tema=olografica] .pillola.on{background:linear-gradient(120deg,rgba(8,145,178,.65),rgba(124,58,237,.55));color:#fff}
+html[data-tema=olografica] #laterali button,html[data-tema=olografica] #impBtn{
+ background:radial-gradient(circle at 32% 28%,rgba(165,243,252,.5),rgba(14,23,48,.85) 62%);
+ border:1px solid rgba(103,232,249,.55);color:#e0f2fe;border-radius:50%;
+ box-shadow:0 8px 22px rgba(2,6,23,.6),0 0 14px rgba(34,211,238,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+html[data-tema=olografica] .chipPartenza{background:rgba(30,48,105,.6);border:1px solid rgba(125,211,252,.4);color:#f4f7ff}
+html[data-tema=olografica] .battPillola{color:#6ee7b7;border:1px solid rgba(110,231,183,.4)}
+html[data-tema=olografica] input,html[data-tema=olografica] select,html[data-tema=olografica] textarea{background:var(--campo);color:var(--testo);border-color:var(--linea)}
+html[data-tema=olografica] .leaflet-control-attribution{background:rgba(7,11,24,.75)!important;color:#a9b7d9!important}
+.posRadar{filter:drop-shadow(0 0 6px rgba(34,211,238,.9))}
+@media (prefers-reduced-motion:no-preference){
+ html[data-tema=olografica] #foglio{transition:box-shadow .4s ease}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ html[data-tema=olografica] .vetro{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+}
 </style>
 </head>
 <body>
@@ -376,7 +417,7 @@ const FIREBASE_CONFIG={
   facebook:false,
   apple:false
 };
-const VUOTO=()=>({v:3,luoghi:[],mod:{},tolti:[],stile:0,cluster:true,tema:'auto',cronologia:[],ricerche:[],param:null,profilo:{nome:'',cognome:''},voce:{attiva:true,voce:'',velocita:1,volume:1,perNome:false},segnalazioni:[],guida3d:true,qualitaRidotta:false,ricalcola:false,aggiornatoIl:0});
+const VUOTO=()=>({v:3,luoghi:[],mod:{},tolti:[],stile:0,cluster:true,tema:'olografica',cronologia:[],ricerche:[],param:null,profilo:{nome:'',cognome:''},voce:{attiva:true,voce:'',velocita:1,volume:1,perNome:false},segnalazioni:[],guida3d:true,qualitaRidotta:false,ricalcola:false,aggiornatoIl:0});
 let dati=VUOTO(),avviso='',sospeso=false;
 /* Migrazione chiavi legacy ami-*: eseguita una sola volta all'avvio.
    Legge le vecchie chiavi, restituisce i dati grezzi da validare e
@@ -412,7 +453,8 @@ dati.tolti=Array.isArray(dati.tolti)?dati.tolti.filter(x=>typeof x==='string'):[
 dati.cronologia=Array.isArray(dati.cronologia)?dati.cronologia.filter(c=>c&&puntoValido(c.da)&&puntoValido(c.a)).map(c=>({...c,tappe:Array.isArray(c.tappe)?c.tappe.filter(puntoValido).map(t=>({...t})):[]})):[];
 dati.ricerche=Array.isArray(dati.ricerche)?dati.ricerche.filter(r=>r&&puntoValido(r.posto)).map(r=>({posto:{...r.posto,lat:+r.posto.lat,lon:+r.posto.lon},quando:+r.quando||0})).slice(0,20):[];
 dati.stile=[0,1,2].includes(dati.stile)?dati.stile:0;
-dati.tema=['auto','chiara','scura'].includes(dati.tema)?dati.tema:'auto';
+dati.tema=['olografica','auto','chiara','scura'].includes(dati.tema)?dati.tema:'olografica';
+if(!dati.temaScelto)dati.tema='olografica'; /* nuovo predefinito, finché non scegli tu */
 dati.cluster=dati.cluster!==false;
 dati.profilo=dati.profilo&&typeof dati.profilo==='object'?{nome:String(dati.profilo.nome||'').slice(0,40),cognome:String(dati.profilo.cognome||'').slice(0,40)}:{nome:'',cognome:''};
 dati.voce={attiva:true,voce:'',velocita:1,volume:1,perNome:false,...(dati.voce&&typeof dati.voce==='object'?dati.voce:{})};
@@ -512,6 +554,8 @@ const chiedi=(serv,corpo)=>rete('https://valhalla1.openstreetmap.de/'+serv,{meth
 /* ---------- tema chiaro/scuro ---------- */
 const mqScura=matchMedia('(prefers-color-scheme: dark)');
 function applicaTema(){
+  if(dati.tema==='olografica'){document.documentElement.dataset.tema='olografica';
+    if(typeof mostraTile==='function')mostraTile();return}
   const scura=dati.tema==='scura'||(dati.tema==='auto'&&mqScura.matches);
   document.documentElement.dataset.tema=scura?'scura':'chiara';
   if(typeof mostraTile==='function')mostraTile();
@@ -553,7 +597,10 @@ function mostraTile(){
   if(strato){map.removeLayer(strato);strato=null}
   if(etichette){map.removeLayer(etichette);etichette=null}
   const stile=dati.stile; /* Normale resta chiara anche in tema scuro: la scelta è dell'utente */
-  const urls=stile===1?[esri('World_Imagery'),esri('World_Street_Map')]:stile===2?[esri('Canvas/World_Dark_Gray_Base'),esri('World_Street_Map')]:[esri('World_Street_Map'),'https://tile.openstreetmap.org/{z}/{x}/{y}.png'];
+  const olo=document.documentElement.dataset.tema==='olografica';
+  const urls=stile===1?[esri('World_Imagery'),esri('World_Street_Map')]
+    :stile===2||olo?[carto('dark_all'),esri('Canvas/World_Dark_Gray_Base'),esri('World_Street_Map')]
+    :[esri('World_Street_Map'),'https://tile.openstreetmap.org/{z}/{x}/{y}.png']; /* fallback sicuro a catena */
   okT=koT=0;
   if(fonte>=urls.length){stato((navigator.onLine?'Connessione instabile':'Offline')+': mappa non disponibile, punti e dati restano sul dispositivo');return}
   strato=new Tile(urls[fonte],{maxZoom:19,maxNativeZoom:stile===1&&!fonte?18:19,attribution:'© OpenStreetMap, CARTO, Esri; percorsi Valhalla/FOSSGIS'});
@@ -620,7 +667,7 @@ function applicaPosizioneGPS(lat,lon,centra){
   $('permessoPosizione').style.display='none';
   dopoPosizione();
   if(punto)map.removeLayer(punto);
-  punto=L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:3,fillColor:'#007aff',fillOpacity:1}).addTo(map);
+  punto=L.circleMarker([lat,lon],{className:'posRadar',radius:9,color:'#fff',weight:3,fillColor:'#007aff',fillOpacity:1}).addTo(map);
   const destCasa=arrivo&&(arrivo.speciale==='Casa'||(partenza&&partenza.speciale==='Casa'&&Math.abs(arrivo.lat-partenza.lat)<1e-5&&Math.abs(arrivo.lon-partenza.lon)<1e-5));
   if((!partenzaManuale||destCasa)&&!navigando)partenza=posizioneGPS;
   if(centra)map.setView([lat,lon],15);
@@ -1766,7 +1813,7 @@ async function importaDati(file){
     if(Array.isArray(d.tolti))nuovo.tolti=[...new Set([...nuovo.tolti,...d.tolti.filter(x=>typeof x==='string')])];
     if(typeof d.guida3d==='boolean')nuovo.guida3d=d.guida3d;
     if(typeof d.qualitaRidotta==='boolean')nuovo.qualitaRidotta=d.qualitaRidotta;
-    if(['auto','chiara','scura'].includes(d.tema))nuovo.tema=d.tema;
+    if(['olografica','auto','chiara','scura'].includes(d.tema))nuovo.tema=d.tema;
     if([0,1,2].includes(d.stile))nuovo.stile=d.stile;
     if(typeof d.cluster==='boolean')nuovo.cluster=d.cluster;
   }
@@ -1820,7 +1867,7 @@ function impostazioni(ripristinaScroll){
    ${interruttore('qualitaRidotta',dati.qualitaRidotta)}</div>
   <p class="secondo piccolo">Guida 3D: con “Avvia” si apre la vista 3D low-poly (edifici e limiti solo se OpenStreetMap li dichiara, batteria stimata). Qualità ridotta spegne edifici estrusi e alberi per telefoni più lenti. Il veicolo è una sprite veicolo ancorata alle coordinate reali: identica su iPhone e computer, senza modello WebGL che possa deformarsi. Se WebGL non va, torna da sola alla mappa 2D.</p>
   <h3 class="secondo">ASPETTO</h3><div class="gruppo">
-   ${rigaIos('◑','#1c1c1e','Aspetto',dati.tema==='auto'?'Automatica':dati.tema==='chiara'?'Chiara':'Scura','aspetto')}</div>
+   ${rigaIos('◑','#1c1c1e','Aspetto',dati.tema==='olografica'?'Notte Olografica':dati.tema==='auto'?'Automatica':dati.tema==='chiara'?'Chiara':'Scura','aspetto')}</div>
   <h3 class="secondo">MAPPA</h3><div class="gruppo">
    ${rigaIos('▦','#007aff','Stile mappa',NOMI_STILE[dati.stile],'mappa')}
    ${interruttore('cluster',dati.cluster)}</div>
@@ -1914,9 +1961,9 @@ function schermataImp(quale,ritorno){
     $('vCmd').onclick=ascoltaComando;
   }else if(quale==='aspetto'||quale==='mappa'){
     apri(testa(quale==='aspetto'?'Aspetto':'Mappa')+(quale==='aspetto'
-      ?`<div class="seg">${[['auto','Automatica'],['chiara','Chiara'],['scura','Scura']].map(([v,n])=>`<button data-tema="${v}" class="${dati.tema===v?'on':''}" aria-pressed="${dati.tema===v}">${n}</button>`).join('')}</div>`
+      ?`<div class="seg">${[['olografica','Notte Olografica'],['chiara','Chiaro'],['auto','Auto'],['scura','Scura']].map(([v,n])=>`<button data-tema="${v}" class="${dati.tema===v?'on':''}" aria-pressed="${dati.tema===v}">${n}</button>`).join('')}</div>`
       :`<div class="seg">${NOMI_STILE.map((n,i)=>`<button data-stile="${i}" class="${dati.stile===i?'on':''}" aria-pressed="${dati.stile===i}">${n}</button>`).join('')}</div><p class="secondo">Satellite include le etichette stradali.</p>`));
-    document.querySelectorAll('[data-tema]').forEach(b=>b.onclick=()=>{dati.tema=b.dataset.tema;salva();fonte=0;applicaTema();schermataImp('aspetto')});
+    document.querySelectorAll('[data-tema]').forEach(b=>b.onclick=()=>{dati.tema=b.dataset.tema;dati.temaScelto=true;salva();fonte=0;applicaTema();schermataImp('aspetto')});
     document.querySelectorAll('[data-stile]').forEach(b=>b.onclick=()=>{dati.stile=+b.dataset.stile;fonte=0;mostraTile();salva();schermataImp('mappa')});
   }else if(quale==='dati'){
     apri(testa('Dati')+`<p class="secondo">Profilo, luoghi, impostazioni, segnalazioni e cronologia: in questo browser e, se hai fatto l’accesso, sul tuo account (${(JSON.stringify(dati).length/1024).toFixed(1).replace('.',',')} KB). Con l’account attivo si sincronizzano anche tra telefono e PC.</p>
@@ -2236,7 +2283,7 @@ function avviaNavigazione(){
     const p=L.latLng(g.coords.latitude,g.coords.longitude);ultimaPosNav=p;try{G3.gpsAcc=g.coords.accuracy||0}catch(e){}
     if(!document.body.classList.contains('guida3d')){
       if(punto)map.removeLayer(punto);
-      punto=L.circleMarker(p,{radius:9,color:'#fff',weight:3,fillColor:'#007aff',fillOpacity:1}).addTo(map);
+      punto=L.circleMarker(p,{className:'posRadar',radius:9,color:'#fff',weight:3,fillColor:'#007aff',fillOpacity:1}).addTo(map);
     }
     let vicino=0,min=Infinity,restantiKm=0;
     rotta.pts.forEach((q,i)=>{const d=p.distanceTo(q);if(d<min){min=d;vicino=i}});
