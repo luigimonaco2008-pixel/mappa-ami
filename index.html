@@ -2048,7 +2048,8 @@ function avviaNavigazione(){
   parla(saluto+'partenza. '+((rotta.passi[0]&&rotta.passi[0].instruction)||'Segui il percorso blu')+'. Arrivo previsto in circa '+Math.round(rotta.min)+' minuti.');
   chiediWakeLock();
   let raggiunte=0,detti500=new Set(),detti200=new Set(),dettiSvolta=new Set(),dettaRiserva=false,dettoArrivo=false;
-  segui=navigator.geolocation.watchPosition(g=>{
+  let ultimoGPS=Date.now();
+  const gestisciGPS=g=>{ultimoGPS=Date.now();
     if(!rotta)return;
     const p=L.latLng(g.coords.latitude,g.coords.longitude);ultimaPosNav=p;try{G3.gpsAcc=g.coords.accuracy||0}catch(e){}
     if(!document.body.classList.contains('guida3d')){
@@ -2083,7 +2084,16 @@ function avviaNavigazione(){
     if(distSvolta<=260&&distSvolta>70&&!detti200.has(i+1)){detti200.add(i+1);parla('Tra duecento metri: '+prossima.instruction)}
     if(distSvolta<=70&&!dettiSvolta.has(i+1)){dettiSvolta.add(i+1);parla(prossima.instruction)}
     if(i!==passoOra){passoOra=i;document.querySelectorAll('.passo').forEach(b=>b.classList.toggle('ora',+b.dataset.i===i))}
-  },e=>{ferma();stato(e.code===1?'Posizione bloccata: consentila nelle impostazioni e usa https. Puoi usare Anteprima senza GPS.':'Segnale GPS non disponibile: usa Anteprima senza GPS')},{enableHighAccuracy:true,timeout:15000});
+  };
+  const erroreGPS=e=>{ferma();stato(e.code===1?'Posizione bloccata: consentila nelle impostazioni e usa https. Puoi usare Anteprima senza GPS.':'Segnale GPS non disponibile: usa Anteprima senza GPS')};
+  segui=navigator.geolocation.watchPosition(gestisciGPS,erroreGPS,{enableHighAccuracy:true,timeout:15000,maximumAge:1000});
+  /* se il watch tace oltre 6 s (iPhone/PWA), chiedi la posizione a intervalli */
+  clearInterval(window.__gpsFallback);
+  window.__gpsFallback=setInterval(()=>{
+    if(!navigando||G3.sim){clearInterval(window.__gpsFallback);return}
+    if(Date.now()-ultimoGPS>6000)
+      navigator.geolocation.getCurrentPosition(gestisciGPS,()=>{},{enableHighAccuracy:true,timeout:8000,maximumAge:0});
+  },3000);
   stato('Navigazione avviata. A schermo bloccato GPS e voce possono fermarsi.');
 }
 function anteprimaNavigazione(){
@@ -2436,7 +2446,7 @@ function ciclo3d(t){
   if(!G3.attiva)return;
   G3.raf=requestAnimationFrame(ciclo3d); /* unico ciclo: posizione+camera+repaint */
   if(t-G3.ultimoFrame<33)return; /* obiettivo ~30 fps */
-  const dt=Math.min(.05,Math.max(.008,(t-(G3.ultimoFrame||t))/1000||.033));G3.ultimoFrame=t;
+  const dt=Math.min(.05,Math.max(.008,(t-(G3.ultimoFrame||t))/1000||.033));G3.ultimoFrame=t;G3.ultimoFrameT=performance.now();
   if(G3.sim)avanzaAnteprima3d(dt,t);
   const ob=posizioneObiettivo3d();
   if(!G3.pos){G3.pos={lat:ob.lat,lon:ob.lon};G3.dir=ob.dir;G3.dirPrec=ob.dir}
@@ -2448,7 +2458,7 @@ function ciclo3d(t){
   if(distOb>soglia||G3.sim){
     const f=1-Math.exp(-dt*(G3.sim?7:2.4)); /* anteprima: segue stretta e fluida */
     let passoX=dx*f,passoY=dy*f;
-    const passoMax=(G3.sim?30:18)*dt+1.2,passo=Math.hypot(passoX,passoY); /* niente salti */
+    const passoMax=(G3.sim?70:18)*dt+2,passo=Math.hypot(passoX,passoY); /* niente salti */
     if(passo>passoMax){passoX*=passoMax/passo;passoY*=passoMax/passo}
     G3.pos.lon+=passoX/kx;G3.pos.lat+=passoY/ky;
   }
@@ -2472,10 +2482,17 @@ function apri3d(){
   $('g3Ricentra').style.display='none';chiudiAlternative3d();
   ridimensiona3d();disegnaRotta3d();aggiornaBatteria3d();sincronizzaAudio();
   cancelAnimationFrame(G3.raf);G3.ultimoFrame=0;G3.raf=requestAnimationFrame(ciclo3d);
+  /* rete di sicurezza: se rAF si ferma, un timer fa avanzare comunque
+     simulazione e camera (su iPhone in PWA puo' succedere) */
+  clearInterval(G3.timerFallback);
+  G3.timerFallback=setInterval(()=>{
+    if(!G3.attiva){clearInterval(G3.timerFallback);return}
+    if(performance.now()-(G3.ultimoFrameT||0)>180)ciclo3d(performance.now());
+  },90);
 }
 function chiudi3d(){
   G3.attiva=false;G3.sim=null;
-  cancelAnimationFrame(G3.raf);
+  cancelAnimationFrame(G3.raf);clearInterval(G3.timerFallback);
   chiudiAlternative3d();
   document.body.classList.remove('guida3d');
   /* marker auto/destinazione e layer restano pronti per la prossima apertura:
@@ -2513,8 +2530,13 @@ function preparaSim3d(){
 function avanzaAnteprima3d(dt,tOra){
   const s=G3.sim;if(!s||!rotta)return;
   const velCrociera=Math.min(45,scelte.velViaggio||45);
-  s.velSim=Math.min(22,(s.velSim||0)+dt*14); /* partenza morbida, poi costante */
-  s.dist=Math.min(s.tot,s.dist+s.velSim*dt*(velCrociera/45));s.vel=Math.min(velCrociera,s.velSim/22*velCrociera);
+  /* avanzamento sul tempo reale trascorso: se i frame rallentano o si
+     fermano (iPhone/PWA), al frame dopo recupera e non resta immobile */
+  const ora=performance.now();
+  const trascorso=s.ultimoT?Math.min(2,(ora-s.ultimoT)/1000):dt;
+  s.ultimoT=ora;
+  s.velSim=Math.min(22,(s.velSim||0)+trascorso*14); /* partenza morbida, poi costante */
+  s.dist=Math.min(s.tot,s.dist+s.velSim*Math.max(dt,trascorso)*(velCrociera/45));s.vel=Math.min(velCrociera,s.velSim/22*velCrociera);
   let i=s.cum.findIndex(d=>d>=s.dist);if(i<1)i=1;if(i>=rotta.pts.length)i=rotta.pts.length-1;
   const d0=s.cum[i-1],d1=s.cum[i],q=d1>d0?(s.dist-d0)/(d1-d0):0;
   const a=rotta.pts[i-1],b=rotta.pts[i];
