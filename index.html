@@ -2018,6 +2018,11 @@ function schermataImp(quale,ritorno){
   $('indietro').onclick=()=>{const r=ritornoImp;ritornoImp=null;if(r)r();else impostazioni(true)};
 }
 $('impBtn').onclick=()=>impostazioni();
+/* Ritorno alle Impostazioni garantito anche se un handler locale si perde */
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('#indietro');
+  if(b&&b.textContent.includes('Impostazioni')){e.preventDefault();e.stopPropagation();ritornoImp=null;impostazioni(true)}
+},true);
 
 /* ===== account e sincronizzazione (Firebase, facoltativo) =====
    Strategia di unione: luoghi uniti per id/coordinate senza perderne nessuno
