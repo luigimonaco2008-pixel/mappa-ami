@@ -34,7 +34,7 @@ html[data-tema=scura] body{background:#101214}
 #cerca svg{flex:none;color:var(--secondo)}
 #q{flex:1;min-width:0;border:0;background:none;color:var(--testo);font:inherit;font-size:16px;min-height:44px;outline:none}
 #q::placeholder{color:var(--secondo)}
-#suggerimenti{position:fixed;z-index:1290;top:calc(env(safe-area-inset-top) + 72px);left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));overscroll-behavior:contain;touch-action:pan-y;max-width:520px;margin:auto;border-radius:20px;overflow-y:auto;max-height:min(58dvh,520px,calc(var(--vvH,100dvh) - 96px));display:none;padding:6px}
+#suggerimenti{position:fixed;z-index:1290;top:calc(env(safe-area-inset-top) + 72px);left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));overscroll-behavior:contain;touch-action:pan-y;max-width:520px;margin:auto;border-radius:20px;overflow-y:auto;max-height:min(52dvh,520px,calc(var(--vvH,100dvh) - 170px));display:none;padding:6px}
 .suggWrap{display:flex;align-items:center}
 body.tastiera #laterali,body.tastiera #bannerScelta{position:fixed;z-index:1400;top:calc(env(safe-area-inset-top) + 72px);left:12px;right:12px;max-width:520px;margin:auto;display:none;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:#ff9500;color:#fff;font-weight:700;box-shadow:var(--ombra)}
 #bannerScelta button{margin-left:auto;min-height:44px;background:#fff;color:#1c1c1e;border:0;border-radius:12px;padding:0 14px;font-weight:700}
@@ -75,7 +75,7 @@ button.pericolo{color:var(--rosso)}
 #laterali button{width:46px;height:46px;min-height:46px;border-radius:0;padding:0;background:none;color:var(--blu)}
 #laterali button+button{border-top:.5px solid var(--linea)}
 #laterali button.on{background:var(--blu);color:#fff}
-#foglio{position:fixed;z-index:1250;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));will-change:height;max-width:640px;margin:auto;border-radius:28px;padding:4px 16px calc(env(safe-area-inset-bottom) + 14px);height:36dvh;max-height:calc(var(--vvH,100dvh) - 88px);transition:height .32s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column}
+#foglio{position:fixed;z-index:1250;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));will-change:height;max-width:640px;margin:auto;border-radius:28px;padding:4px 16px calc(env(safe-area-inset-bottom) + 14px);height:36dvh;max-height:calc(var(--vvH,100dvh) - 150px);transition:height .32s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column}
 #maniglia{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;flex:none;border-radius:14px}
 #foglio.trascinando{transition:none}
 #maniglia:active{cursor:grabbing}
@@ -98,8 +98,8 @@ table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border-bottom:.5px
 input[type=text],input[type=number],textarea,select{background:var(--campo);color:var(--testo);border:0;border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;min-height:44px}
 form input,form textarea,form select{width:100%;margin:5px 0}
 label{display:inline-flex;align-items:center;gap:7px}
-.seg{display:flex;background:var(--campo);border-radius:12px;padding:2px;gap:2px}
-.seg button{flex:1;background:none;border-radius:10px;min-height:44px;padding:7px 8px;font-size:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--campo);border-radius:12px;padding:2px;gap:2px}
+.seg button{background:none;border-radius:10px;min-height:44px;padding:7px 2px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .seg button.on{background:var(--vetro2);color:var(--testo);box-shadow:0 2px 8px rgba(0,0,0,.16);font-weight:600}
 #stato{position:fixed;z-index:1240;pointer-events:none;opacity:1;left:16px;bottom:calc(36dvh + 20px);max-width:min(420px,calc(100% - 84px));border-radius:999px;padding:9px 13px;font-size:13px;transition:opacity .4s ease,bottom .32s ease}
 #guida{position:fixed;z-index:1280;top:calc(env(safe-area-inset-top) + 72px);left:12px;right:76px;max-width:520px;margin:auto;border-radius:22px;padding:14px 16px;display:none;max-height:38dvh;overflow:auto}
@@ -280,6 +280,12 @@ html[data-tema=olografica] .leaflet-control-attribution{background:rgba(7,11,24,
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
  html[data-tema=olografica] .vetro{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 }
+
+/* anti-sovrapposizione iPhone */
+#cerca{z-index:1310}
+body.sugg-aperta #laterali,body.sugg-aperta #stato,body.tastiera #laterali{display:none!important}
+body.tastiera #foglio{visibility:hidden}
+#bannerScelta{top:calc(env(safe-area-inset-top) + 136px)}
 </style>
 </head>
 <body>
@@ -752,7 +758,7 @@ function disegna(){
 }
 
 /* ---------- foglio inferiore trascinabile, tre altezze ---------- */
-const ALTEZZE=[18,36,88];let altIdx=1;
+const ALTEZZE=[16,42,76]; /* espanso lascia sempre visibile la ricerca */let altIdx=1;
 function impostaAltezza(i){altIdx=Math.max(0,Math.min(2,i));$('foglio').style.height=ALTEZZE[altIdx]+'dvh';$('stato').style.bottom=innerWidth<760?`calc(${ALTEZZE[altIdx]}dvh + 20px)`:''}
 /* bottom sheet iOS: drag solo dalla maniglia (44px), snap con inerzia
    dalla velocità del gesto, tap per cicla peek/mezzo/espanso */
@@ -1688,7 +1694,7 @@ function rigaSugg(p,t,extra='',idx){
    <span class="sotto">${esc([tipo,p.sotto||p.note||''].filter(Boolean).join(' · '))}</span></span>
    <span class="dist">${distTxt(d)}<br><small>${etichettaRif()}</small></span></button>${extra}</span>`;
 }
-function mostraSugg(html){const b=$('suggerimenti');b.innerHTML=html;b.classList.add('aperto');suggAperta=true;impostaAltezza(0);
+function mostraSugg(html){const b=$('suggerimenti');b.innerHTML=html;b.classList.add('aperto');suggAperta=true;document.body.classList.add('sugg-aperta');impostaAltezza(0);
   b.querySelectorAll('[data-sugg]').forEach(el=>el.onclick=()=>{const p=suggLista[+el.dataset.sugg];chiudiSugg();registraRicerca(p);
     if(cercaCasa){cercaCasa=false;$('q').value='';$('q').placeholder='Cerca un posto';$('qx').hidden=true;testo='';
       modulo({nome:p.nome,note:p.sotto||p.note||'',lat:p.lat,lon:p.lon,icona:'casa',categoria:'Casa',speciale:'Casa'});return}
@@ -1696,7 +1702,7 @@ function mostraSugg(html){const b=$('suggerimenti');b.innerHTML=html;b.classList
       map.setView([p.lat,p.lon],13);if(arrivo){stato('Partenza da '+p.nome);calcola()}else{home();stato('Partenza da '+p.nome+': ora cerca la destinazione')}return}
     $('q').value=p.nome;$('qx').hidden=false;testo=p.nome.toLowerCase();arrivo=p;calcola()});
 }
-function chiudiSugg(){$('suggerimenti').classList.remove('aperto');suggAperta=false}
+function chiudiSugg(){$('suggerimenti').classList.remove('aperto');suggAperta=false;document.body.classList.remove('sugg-aperta')}
 function localiRicerca(t){
   const nt=normRic(t),visti=new Set(),out=[];
   const aggiungi=(p,bonus)=>{const k=chiaveRicerca(p);if(visti.has(k))return;visti.add(k);
@@ -1732,7 +1738,7 @@ function suggerimentiVuoti(){
   document.querySelectorAll('[data-ric-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();dati.ricerche.splice(+b.dataset.ricDel,1);salva();suggerimentiVuoti()});
   if($('ricCancella'))$('ricCancella').onclick=()=>{dati.ricerche=[];salva();suggerimentiVuoti()};
 }
-$('q').addEventListener('focus',()=>{if(!$('q').value.trim())suggerimentiVuoti()});
+$('q').addEventListener('focus',()=>{impostaAltezza(0);if(!$('q').value.trim())suggerimentiVuoti()});
 $('q').addEventListener('input',()=>{
   clearTimeout(timerRic);const t=$('q').value.trim();testo=t.toLowerCase();const mio=++giro;
   $('qx').hidden=!t;scelto=null;disegna();
@@ -1961,7 +1967,7 @@ function schermataImp(quale,ritorno){
     $('vCmd').onclick=ascoltaComando;
   }else if(quale==='aspetto'||quale==='mappa'){
     apri(testa(quale==='aspetto'?'Aspetto':'Mappa')+(quale==='aspetto'
-      ?`<div class="seg">${[['olografica','Notte Olografica'],['chiara','Chiaro'],['auto','Auto'],['scura','Scura']].map(([v,n])=>`<button data-tema="${v}" class="${dati.tema===v?'on':''}" aria-pressed="${dati.tema===v}">${n}</button>`).join('')}</div>`
+      ?`<div class="seg">${[['olografica','Olografica'],['chiara','Chiaro'],['auto','Auto'],['scura','Scura']].map(([v,n])=>`<button data-tema="${v}" class="${dati.tema===v?'on':''}" aria-pressed="${dati.tema===v}">${n}</button>`).join('')}</div>`
       :`<div class="seg">${NOMI_STILE.map((n,i)=>`<button data-stile="${i}" class="${dati.stile===i?'on':''}" aria-pressed="${dati.stile===i}">${n}</button>`).join('')}</div><p class="secondo">Satellite include le etichette stradali.</p>`));
     document.querySelectorAll('[data-tema]').forEach(b=>b.onclick=()=>{dati.tema=b.dataset.tema;dati.temaScelto=true;salva();fonte=0;applicaTema();schermataImp('aspetto')});
     document.querySelectorAll('[data-stile]').forEach(b=>b.onclick=()=>{dati.stile=+b.dataset.stile;fonte=0;mostraTile();salva();schermataImp('mappa')});
