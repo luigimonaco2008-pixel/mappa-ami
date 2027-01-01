@@ -286,6 +286,14 @@ html[data-tema=olografica] .leaflet-control-attribution{background:rgba(7,11,24,
 body.sugg-aperta #laterali,body.sugg-aperta #stato,body.tastiera #laterali{display:none!important}
 body.tastiera #foglio{visibility:hidden}
 #bannerScelta{top:calc(env(safe-area-inset-top) + 136px)}
+
+/* iPhone: niente blur sul foglio grande, causava testo fantasma/sovrapposto
+   durante scroll e trascinamento. Vetro solido, stesso aspetto. */
+#foglio{will-change:auto}
+html[data-tema=olografica] #foglio,html[data-tema=olografica] #suggerimenti{
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+ background:linear-gradient(165deg,#16265c 0%,#0a1230 55%,#1d0f45 100%)}
+#contenuto{-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
