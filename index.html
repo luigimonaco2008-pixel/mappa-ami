@@ -2184,130 +2184,35 @@ function applicaQualita3d(){
   if(G3.mappa&&G3.mappa.getLayer('alberi-veicolo'))
     try{G3.mappa.setLayoutProperty('alberi-veicolo','visibility',ridotta?'none':'visible')}catch(e){}
 }
-/* Sprite veicolo vista posteriore 3/4, disegnata in canvas 2D a 512 px.
-   Il canvas resta 512x512 e viene mostrato a circa 42-58 px CSS, piccolo come nel video di riferimento ma con dettagli leggibili:
-   su schermi retina (DPR 2-3) resta nitida senza ridisegnarla. */
+/* Triangolo di navigazione stile Google Maps: punta nella direzione di
+   marcia (rotazione in aggiornaMarkerVeicolo3d), canvas 256 px mostrato
+   a circa 42-58 px CSS, nitido su retina. Nessuna macchina, nessun marchio. */
 let spriteVeicoloCache=null;
 function creaSpriteVeicolo(){
-  if(spriteVeicoloCache){const out=document.createElement('canvas');out.width=512;out.height=512;
+  if(spriteVeicoloCache){const out=document.createElement('canvas');out.width=256;out.height=256;
     out.getContext('2d').drawImage(spriteVeicoloCache,0,0);return out}
-  const c=document.createElement('canvas');c.width=512;c.height=512;
+  const c=document.createElement('canvas');c.width=256;c.height=256;
   const x=c.getContext('2d');
-  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
-    x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
-  const pol=pts=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath()};
-  const grad=(x0,y0,x1,y1,stops)=>{const g=x.createLinearGradient(x0,y0,x1,y1);
-    stops.forEach(([o,col])=>g.addColorStop(o,col));return g};
-  const cerchio=(cx,cy,r,fill,stroke,lw)=>{x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);
-    if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw||4;x.stroke()}};
-  const ellisse=(cx,cy,rx,ry,fill)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
-    x.fillStyle=fill;x.fill()};
-  /* ruota generica: nera, 5 aperture a pentagono con bordo bianco */
-  const ruota=(cx,cy,r)=>{
-    cerchio(cx,cy,r,'#14171c');cerchio(cx,cy,r*.82,'#1d2129');
-    for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;
-      const px=cx+Math.cos(a)*r*.48,py=cy+Math.sin(a)*r*.48,pr=r*.30;
-      x.beginPath();
-      for(let k=0;k<5;k++){const aa=a+Math.PI/2+k*Math.PI*2/5;
-        const vx=px+Math.cos(aa)*pr,vy=py+Math.sin(aa)*pr;
-        k?x.lineTo(vx,vy):x.moveTo(vx,vy)}
-      x.closePath();x.fillStyle='#101318';x.fill();
-      x.strokeStyle='#e8eef4';x.lineWidth=Math.max(4,r*.11);x.lineJoin='round';x.stroke();}
-    cerchio(cx,cy,r*.13,'#2a303a');
-  };
-  /* ombra ellittica morbida */
-  x.save();x.translate(258,446);x.scale(1,.20);
-  const ombra=x.createRadialGradient(0,0,20,0,0,198);
-  ombra.addColorStop(0,'rgba(16,22,38,.44)');ombra.addColorStop(.65,'rgba(16,22,38,.22)');
-  ombra.addColorStop(1,'rgba(16,22,38,0)');x.fillStyle=ombra;
-  x.beginPath();x.arc(0,0,198,0,Math.PI*2);x.fill();x.restore();
-
-  /* ===== FIANCO DESTRO (prospettiva 3/4, vista 3/4) ===== */
-  /* carrozzeria fianco azzurro-grigia opaca */
-  pol([[338,196],[448,238],[448,392],[338,414]]);
-  x.fillStyle=grad(338,196,448,414,[[0,'#a7bccf'],[.55,'#9db2c6'],[1,'#87a0b6']]);x.fill();
-  x.strokeStyle='rgba(52,66,82,.55)';x.lineWidth=4;x.lineJoin='round';x.stroke();
-  /* abitacolo fianco: cornice nera spessa + vetro laterale */
-  pol([[330,86],[438,122],[438,244],[330,206]]);
-  x.fillStyle='#15181e';x.fill();x.stroke();
-  pol([[348,112],[424,138],[424,228],[348,202]]);
-  x.fillStyle=grad(348,112,424,228,[[0,'#7d97ad'],[.45,'#42566b'],[1,'#27384b']]);x.fill();
-  x.save();pol([[348,112],[424,138],[424,228],[348,202]]);x.clip();
-  pol([[360,228],[404,120],[424,128],[386,228]]);x.fillStyle='rgba(255,255,255,.20)';x.fill();
-  x.restore();
-  /* montante centrale nero sul vetro laterale */
-  x.strokeStyle='#15181e';x.lineWidth=10;x.beginPath();x.moveTo(386,124);x.lineTo(386,216);x.stroke();
-  /* linea portiera + puntino rosso maniglia (vista 3/4) */
-  x.strokeStyle='rgba(52,66,82,.55)';x.lineWidth=4;x.beginPath();
-  x.moveTo(362,222);x.lineTo(362,398);x.stroke();
-  x.beginPath();x.moveTo(362,398);x.lineTo(438,382);x.stroke();
-  cerchio(380,268,9,'#e11d2e');
-  /* presa/vent laterale bassa con freccette */
-  rr(392,340,38,24,7);x.fillStyle='#20262f';x.fill();
-  rr(398,348,26,8,4);x.fillStyle='#c9d6e2';x.fill();
-  x.strokeStyle='rgba(235,242,248,.85)';x.lineWidth=4;x.lineCap='round';
-  for(let i=0;i<3;i++){x.beginPath();x.moveTo(398+i*12,382);x.lineTo(406+i*12,374);x.stroke()}
-  /* specchietto tondo */
-  x.strokeStyle='#20262f';x.lineWidth=6;x.beginPath();x.moveTo(434,210);x.lineTo(456,202);x.stroke();
-  cerchio(464,200,17,'#20262f');cerchio(464,200,12,'#8fb0c9');
-  cerchio(459,195,4,'rgba(255,255,255,.8)');
-  /* passaruota + ruota anteriore laterale */
-  ellisse(420,402,42,46,'#20262f');ruota(420,402,38);
-
-  /* ===== CODA ===== */
-  /* corpo posteriore azzurro-grigio, squadrato con angoli morbidi */
-  rr(78,192,272,226,36);
-  x.fillStyle=grad(78,192,350,418,[[0,'#b3c5d6'],[.5,'#a2b7ca'],[1,'#8ba3b9']]);x.fill();
-  x.strokeStyle='rgba(52,66,82,.6)';x.lineWidth=5;x.stroke();
-  /* cornice tetto/abitacolo NERA spessa */
-  pol([[104,196],[122,84],[338,84],[356,196]]);
-  x.fillStyle=grad(104,84,356,196,[[0,'#262b33'],[1,'#12151b']]);x.fill();
-  x.strokeStyle='rgba(10,12,16,.8)';x.lineWidth=5;x.lineJoin='round';x.stroke();
-  /* tetto nero in prospettiva verso il fianco */
-  pol([[122,84],[168,58],[430,96],[438,122],[338,84]]);
-  x.fillStyle=grad(122,58,438,122,[[0,'#31363f'],[1,'#191d24']]);x.fill();x.stroke();
-  /* grande lunotto posteriore inclinato, riflesso azzurro cielo */
-  pol([[134,182],[146,106],[316,106],[328,182]]);
-  x.fillStyle=grad(134,106,328,182,[[0,'#b9d2e4'],[.35,'#7fa3bd'],[.7,'#4d687f'],[1,'#33485e']]);x.fill();
-  x.strokeStyle='#0e1116';x.lineWidth=6;x.lineJoin='round';x.stroke();
-  x.save();pol([[134,182],[146,106],[316,106],[328,182]]);x.clip();
-  pol([[150,182],[222,106],[262,106],[196,182]]);x.fillStyle='rgba(255,255,255,.38)';x.fill();
-  pol([[248,182],[296,106],[316,106],[272,182]]);x.fillStyle='rgba(255,255,255,.18)';x.fill();
-  /* sedili appena visibili dietro il vetro */
-  rr(176,140,44,42,12);x.fillStyle='rgba(24,32,44,.55)';x.fill();
-  rr(248,140,44,42,12);x.fillStyle='rgba(24,32,44,.55)';x.fill();
-  x.restore();
-  /* fascia coda sotto lunotto con incavi fari */
-  rr(96,204,236,52,24);
-  x.fillStyle=grad(96,204,332,256,[[0,'#aebfd1'],[1,'#96adc1']]);x.fill();
-  x.strokeStyle='rgba(52,66,82,.35)';x.lineWidth=3;x.stroke();
-  /* due piccoli fari tondi chiari in alto agli angoli coda */
-  [[122,230],[306,230]].forEach(([cx,cy])=>{
-    cerchio(cx,cy,17,'#7e95ab');cerchio(cx,cy,13,'#e9f1f7');
-    cerchio(cx-4,cy-4,4,'#ffffff');});
-  /* fascia luminosa posteriore generica, nessun logo né marchio */
-  rr(176,224,76,14,7);x.fillStyle='rgba(238,244,249,.9)';x.fill();
-  x.strokeStyle='rgba(52,66,82,.35)';x.lineWidth=2;x.stroke();
-  /* due grandi luci posteriori rosse tonde incassate */
-  [[128,308],[300,308]].forEach(([cx,cy])=>{
-    rr(cx-34,cy-34,68,68,18);x.fillStyle='#8fa6ba';x.fill();
-    x.strokeStyle='rgba(52,66,82,.4)';x.lineWidth=3;x.stroke();
-    cerchio(cx,cy,26,'#7d0d18');cerchio(cx,cy,22,'#d91425');
-    cerchio(cx-7,cy-8,7,'rgba(255,255,255,.8)');});
-  /* paraurti posteriore: due blocchi laterali + targa vuota centrale */
-  rr(96,362,76,50,14);x.fillStyle=grad(96,362,172,412,[[0,'#9db2c6'],[1,'#8299ae']]);x.fill();
-  x.strokeStyle='rgba(52,66,82,.45)';x.lineWidth=3;x.stroke();
-  rr(256,362,76,50,14);x.fillStyle=grad(256,362,332,412,[[0,'#9db2c6'],[1,'#8299ae']]);x.fill();x.stroke();
-  rr(178,368,72,42,6);x.fillStyle='#f2f5f8';x.fill();
-  x.strokeStyle='#71859c';x.lineWidth=4;x.stroke();
-  /* ruote posteriori: sinistra appena visibile, destra grande sul fianco */
-  ellisse(118,418,30,34,'#14171c');
-  ellisse(330,414,46,50,'#20262f');ruota(330,414,42);
-  /* riflesso morbido carrozzeria coda */
-  x.save();rr(78,192,272,226,36);x.clip();
-  pol([[96,418],[176,192],[214,192],[140,418]]);x.fillStyle='rgba(255,255,255,.12)';x.fill();
-  x.restore();
-  spriteVeicoloCache=c; /* disegnata una volta sola, poi clonata */
+  /* ombra morbida sotto il triangolo */
+  x.save();x.translate(128,222);x.scale(1,.22);
+  const ombra=x.createRadialGradient(0,0,8,0,0,92);
+  ombra.addColorStop(0,'rgba(16,22,38,.40)');ombra.addColorStop(1,'rgba(16,22,38,0)');
+  x.fillStyle=ombra;x.beginPath();x.arc(0,0,92,0,Math.PI*2);x.fill();x.restore();
+  /* freccia/triangolo con incavo posteriore, punta in alto = direzione */
+  const freccia=()=>{x.beginPath();
+    x.moveTo(128,26);x.lineTo(218,218);x.lineTo(128,168);x.lineTo(38,218);x.closePath()};
+  x.lineJoin='round';x.lineCap='round';
+  freccia();x.strokeStyle='#ffffff';x.lineWidth=26;x.stroke();
+  const g=x.createLinearGradient(0,26,0,218);
+  g.addColorStop(0,'#2f9bff');g.addColorStop(.55,'#0a84ff');g.addColorStop(1,'#0066d6');
+  freccia();x.fillStyle=g;x.fill();
+  /* metà destra più scura, come la freccia di navigazione classica */
+  x.beginPath();x.moveTo(128,26);x.lineTo(218,218);x.lineTo(128,168);x.closePath();
+  x.fillStyle='rgba(0,40,90,.22)';x.fill();
+  /* riflesso sulla punta */
+  x.beginPath();x.moveTo(128,44);x.lineTo(168,140);x.lineTo(128,118);x.lineTo(92,140);x.closePath();
+  x.fillStyle='rgba(255,255,255,.28)';x.fill();
+  spriteVeicoloCache=c;
   return c;
 }
 function creaMarkerVeicolo3d(){
@@ -2324,14 +2229,14 @@ function creaMarkerVeicolo3d(){
 function aggiornaMarkerVeicolo3d(pos){
   if(!G3.markerVeicolo||!pos)return;
   G3.markerVeicolo.setLngLat([pos.lon,pos.lat]);
-  /* sprite disegnata da dietro: a bearing = direzione marcia deve stare
-     dritta sullo schermo; se la mappa e' nord in alto ruota della direzione */
+  /* triangolo con punta in alto: ruota di (direzione marcia - bearing mappa),
+     così punta sempre verso dove stai guardando/andando */
   const bearing=G3.mappa?G3.mappa.getBearing():0;
   const rot=((pos.dir||0)-bearing+540)%360-180;
   if(G3.autoRot==null||Math.abs(rot-G3.autoRot)>.05){
     G3.autoRot=rot;G3.markerVeicolo.setRotation(rot);
   }
-  /* auto piccola come nel video: circa 42-58 px sul telefono */
+  /* triangolo piccolo e leggibile: circa 42-58 px sul telefono */
   const zoom=G3.mappa?G3.mappa.getZoom():G3.zoom;
   const px=Math.round(Math.max(42,Math.min(58,50+(zoom-17.15)*20)));
   if(px!==G3.autoPx&&G3.veicoloEl){G3.autoPx=px;G3.veicoloEl.style.width=px+'px'}
