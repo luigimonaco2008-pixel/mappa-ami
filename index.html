@@ -570,7 +570,8 @@ function richiediPosizione(centra){
     $('permessoPosizione').style.display='none';dopoPosizione();
     if(e.code===1){try{localStorage.setItem(POS_RIFIUTATA,'1')}catch(_){}
       if(!posizioneGPS){const c=luogoSpeciale('Casa');if(c){partenza=c;partenzaManuale=true}}
-      stato('Posizione non consentita: parto da '+nomePartenzaUI()+'. Puoi riprovare dal pulsante posizione.');}
+      if(vuoleGps&&!luogoSpeciale('Casa')){vuoleGps=false;chiediPartenza();stato('Posizione non consentita: cerca una via di partenza o imposta Casa.')}
+      else stato('Posizione non consentita: parto da '+nomePartenzaUI()+'. Puoi riprovare dal pulsante posizione.');}
     else stato('Segnale GPS non disponibile ora: parto da '+nomePartenzaUI()+', riprova dal pulsante posizione.');
   },{enableHighAccuracy:true,timeout:12000,maximumAge:10000});
 }
@@ -665,7 +666,7 @@ const distTxt=k=>k<1?Math.round(k*1000)+' m':k.toFixed(1).replace('.',',')+' km'
 /* ---------- luoghi intelligenti e cronologia ricerche ---------- */
 const riferimento=()=>posizioneGPS||partenza||CENTRO_FALLBACK;
 const distDaRif=p=>map.distance([riferimento().lat,riferimento().lon],[p.lat,p.lon])/1000;
-const nomePartenzaUI=()=>partenza.id==='centro-fallback'?'Casa da impostare':(partenza.speciale==='Casa'?'Casa':partenza.nome);
+const nomePartenzaUI=()=>partenza.id==='centro-fallback'?'Scegli la partenza':(partenza.speciale==='Casa'?'Casa':partenza.nome);
 const etichettaRif=()=>posizioneGPS?'da te':(partenza.id==='centro-fallback'?'dalla partenza':'da '+(partenza.speciale==='Casa'?'Casa':partenza.nome));
 const daRif=p=>distTxt(distDaRif(p))+' '+etichettaRif();
 const ordinaLuoghi=lista=>[...lista].sort((a,b)=>(!!b.preferito-!!a.preferito)||((+b.usi||0)-(+a.usi||0))||(distDaRif(a)-distDaRif(b))||String(a.nome).localeCompare(String(b.nome),'it'));
@@ -734,6 +735,20 @@ function partiDaCasa(dopo){
   casaComePartenza=true;dopoCasa=dopo||null;impostaCasa();
   stato('Prima imposta Casa: inserisci la via o premi sulla mappa');
   return false;
+}
+function chiediPartenza(){
+  /* senza Casa e senza GPS non si calcola all'infinito: si sceglie la partenza */
+  apri(`<div class="riga"><button id="indietro">‹ Indietro</button></div><h1>Da dove parti?</h1>
+  <p class="secondo">Per calcolare il percorso${arrivo?' verso '+esc(arrivo.nome):''} serve una partenza. Non sei obbligato a impostare Casa.</p>
+  <div class="gruppo">
+   ${rigaMenu('percorso','#007aff','La mia posizione','Consenti la posizione e parto da lì','id="partGps"')}
+   ${rigaMenu('esplora','#248a3d','Cerca una via di partenza','Scrivi la via o il paese da cui parti','id="partVia"')}
+   ${rigaMenu('casa','#ff9500','Imposta Casa','Salvala una volta e usala sempre','id="partCasa"')}
+  </div>`);
+  $('indietro').onclick=()=>home();
+  $('partGps').onclick=()=>{vuoleGps=true;richiediPosizione(false)};
+  $('partVia').onclick=()=>{cercaPartenza=true;$('q').value='';$('q').placeholder='Da dove parti? Cerca la via';$('qx').hidden=true;impostaAltezza(0);$('q').focus();stato('Scrivi la partenza e tocca il risultato giusto')};
+  $('partCasa').onclick=()=>partiDaCasa(()=>calcola());
 }
 function impostaSpeciale(nome){
   const p=luogoSpeciale(nome);
@@ -1104,7 +1119,11 @@ async function calcola(inMarcia,escludi){
   annullaTutto(); /* le richieste del calcolo precedente non devono rispondere dopo */
   ferma({voce:!riprendi});rotta=null;strada.clearLayers();pannello();
   if(!arrivo)return;
-  if(partenza.id==='centro-fallback'){partiDaCasa(()=>calcola());return} /* mai calcolare dal segnaposto */
+  if(partenza.id==='centro-fallback'){
+    if(posizioneGPS){partenza=posizioneGPS;partenzaManuale=false}
+    else if(luogoSpeciale('Casa')){partenza=luogoSpeciale('Casa');partenzaManuale=false}
+    else{chiediPartenza();stato('Scegli la partenza per calcolare il percorso');return}
+  } /* mai calcolare dal segnaposto, mai calcolo infinito */
   /* partenza uguale alla destinazione (tipico: tocchi Casa e la partenza
      era Casa): parti in automatico dalla tua posizione, non da Casa */
   const stessaMeta=partenza.id===arrivo.id||(partenza.speciale&&partenza.speciale===arrivo.speciale)||map.distance([partenza.lat,partenza.lon],[arrivo.lat,arrivo.lon])<50;
@@ -1498,7 +1517,7 @@ function mostraSugg(html){const b=$('suggerimenti');b.innerHTML=html;b.classList
     if(cercaCasa){cercaCasa=false;$('q').value='';$('q').placeholder='Cerca un posto';$('qx').hidden=true;testo='';
       modulo({nome:p.nome,note:p.sotto||p.note||'',lat:p.lat,lon:p.lon,icona:'casa',categoria:'Casa',speciale:'Casa'});return}
     if(cercaPartenza){cercaPartenza=false;partenza=p;partenzaManuale=true;$('q').value='';$('q').placeholder='Cerca un posto';$('qx').hidden=true;testo='';
-      map.setView([p.lat,p.lon],13);home();stato('Partenza da '+p.nome+': ora cerca la destinazione');return}
+      map.setView([p.lat,p.lon],13);if(arrivo){stato('Partenza da '+p.nome);calcola()}else{home();stato('Partenza da '+p.nome+': ora cerca la destinazione')}return}
     $('q').value=p.nome;$('qx').hidden=false;testo=p.nome.toLowerCase();arrivo=p;calcola()});
 }
 function chiudiSugg(){$('suggerimenti').classList.remove('aperto');suggAperta=false}
