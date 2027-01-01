@@ -1,7 +1,7 @@
 {
-  "name": "Mappa Ami",
-  "short_name": "Mappa Ami",
-  "description": "Percorsi senza autostrade per Citroën Ami, batteria e colonnine",
+  "name": "Mappa L6e",
+  "short_name": "Mappa L6e",
+  "description": "Percorsi senza autostrade per quadricicli leggeri L6e e ciclomotori 50 cc, batteria stimata e colonnine",
   "lang": "it",
   "start_url": ".",
   "scope": ".",

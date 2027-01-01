@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Mappa Ami — percorsi senza autostrade</title>
+<title>Mappa L6e — percorsi senza autostrade per quadricicli e 50 cc</title>
 <meta name="theme-color" content="#248a3d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-title" content="Mappa Ami">
+<meta name="apple-mobile-web-app-title" content="Mappa L6e">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
@@ -173,9 +173,9 @@ html[data-tema=scura] .battPillola{color:#30d158}
 #permessoPosizione #permPosChiudi,#accessoIniziale #accessoChiudi{position:absolute;top:12px;right:12px;width:44px;height:44px;min-height:44px;margin:0;border-radius:50%;background:var(--campo);color:var(--secondo);font-size:18px;padding:0}
 @media(max-height:500px){#navTop{padding:8px 14px}#navTop .dist{font-size:22px}#navPoi{top:calc(env(safe-area-inset-top) + 92px)}#navDestra{top:calc(env(safe-area-inset-top) + 96px);gap:8px}#frecciaIo{display:none}}
 
-/* --- Guida 3D (MapLibre, caricato solo all'ingresso; auto sprite canvas) --- */
-.g3AutoSprite{pointer-events:none;will-change:transform;line-height:0}
-.g3AutoSprite canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 4px rgba(40,55,80,.45))}
+/* --- Guida 3D (MapLibre, caricato solo all'ingresso; sprite veicolo canvas) --- */
+.g3VeicoloSprite{pointer-events:none;will-change:transform;line-height:0}
+.g3VeicoloSprite canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 4px rgba(40,55,80,.45))}
 .g3PinSvg{width:46px;height:58px;filter:drop-shadow(0 5px 7px rgba(20,26,44,.4))}
 #guida3d{position:fixed;inset:0;z-index:2100;display:none;background:#aebbd6;font-family:-apple-system,system-ui,"SF Pro Text",sans-serif}
 body.guida3d #guida3d{display:block}
@@ -257,7 +257,7 @@ body.guida3d #nav{display:none!important}
 <div id="permessoPosizione" role="dialog" aria-modal="true" aria-labelledby="permPosTitolo"><div class="card">
 <button id="permPosChiudi" aria-label="Chiudi senza condividere la posizione">✕</button>
 <p class="secondo piccolo" style="margin:0 0 4px;font-weight:700">PASSO 1 DI 2 · POSIZIONE</p><h2 id="permPosTitolo">Da dove parti?</h2>
-<p>Con la <b>tua posizione</b> i percorsi partono da dove sei e la <b>Guida 3D</b> segue l’auto sulla strada. Resta sul dispositivo: non viene inviata a nessun server nostro.</p>
+<p>Con la <b>tua posizione</b> i percorsi partono da dove sei e la <b>Guida 3D</b> segue il veicolo sulla strada. Resta sul dispositivo: non viene inviata a nessun server nostro.</p>
 <button id="permPosConsenti" class="avviaGrande">Consenti posizione</button>
 <button id="permPosLuogo">Scegli un luogo di partenza</button>
 <button id="permPosCasa">Usa Casa come partenza</button>
@@ -309,7 +309,7 @@ body.guida3d #nav{display:none!important}
  <div id="g3Basso">
   <div id="g3RigaBassa">
    <button id="g3Centra" aria-label="Centra sulla mia posizione">➤</button>
-   <div id="g3Batteria" class="g3pannello" title="Batteria stimata dai calcoli del sito, non letta dall'auto">▭ <span id="g3BattVal">Ami · — km · —%</span></div>
+   <div id="g3Batteria" class="g3pannello" title="Batteria stimata dai calcoli del sito, non letta dal veicolo">▭ <span id="g3BattVal">L6e · — km · —%</span></div>
    <div id="g3VelLim">
     <div><b id="g3LimiteVal">—</b><span>limite</span></div>
     <div><b id="g3VelVal">0</b><span>km/h</span></div>
@@ -338,7 +338,8 @@ const ICONE={casa:'M4 11 12 4l8 7v9h-6v-6H10v6H4Z',lavoro:'M4 8h16v11H4Z M9 8V5h
 const svgIcona=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONE[n]||ICONE.pin}"/></svg>`;
 
 /* ---------- stato e archivio versionato ---------- */
-const CHIAVE='ami-maps-v3';
+const CHIAVE='mappa-l6e-v3';
+const CHIAVI_LEGACY=['ami-maps-v3','ami-maps']; /* solo lettura/migrazione, scrittura sempre su CHIAVE */
 /* ===== ACCOUNT / SINCRONIZZAZIONE (Firebase, gratuito piano Spark) =====
    Per attivare l'account: crea un progetto su console.firebase.google.com,
    aggiungi un'app Web e incolla qui sotto la sua configurazione, al posto
@@ -370,12 +371,12 @@ const VUOTO=()=>({v:3,luoghi:[],mod:{},tolti:[],stile:0,cluster:true,tema:'auto'
 let dati=VUOTO(),avviso='',sospeso=false;
 let utenteAccount=null,fb=null,ultimaSync=0,syncTimer=0,stopSnapshot=null,applicandoCloud=false,cloudInAttesa=null,ultimoCloudTs=0,eliminandoAccount=false;
 try{
-  const raw=localStorage.getItem(CHIAVE);
+  const raw=localStorage.getItem(CHIAVE)||CHIAVI_LEGACY.map(k=>localStorage.getItem(k)).find(v=>v&&v.includes('"luoghi"'));
   if(raw){const d=JSON.parse(raw);if(d.v!==3||!Array.isArray(d.luoghi))throw 0;dati={...VUOTO(),...d}}
   else{const vecchio=JSON.parse(localStorage.getItem('ami-maps')||'null');
     if(vecchio&&Array.isArray(vecchio.punti)){dati.luoghi=vecchio.punti.map(p=>({...p,cat:'Miei',icona:p.icona||'pin'}));dati.mod=vecchio.mod||{};dati.tolti=vecchio.tolti||[];dati.stile=vecchio.stile||0;dati.param=vecchio.param||null}}
 }catch(e){
-  try{localStorage.setItem(CHIAVE+'-corrotto',localStorage.getItem(CHIAVE)||localStorage.getItem('ami-maps')||'')}catch(_){}
+  try{localStorage.setItem(CHIAVE+'-corrotto',localStorage.getItem(CHIAVE)||CHIAVI_LEGACY.map(k=>localStorage.getItem(k)).find(Boolean)||'')}catch(_){}
   avviso='Dati salvati illeggibili: ne ho tenuto una copia, non ho cancellato nulla.';
 }
 /* validazione dati salvati: scarta solo le voci malformate, non tutto l'archivio */
@@ -394,17 +395,17 @@ dati.segnalazioni=Array.isArray(dati.segnalazioni)?dati.segnalazioni.filter(x=>x
 dati.guida3d=dati.guida3d!==false; /* Guida 3D attiva di default, spegnibile in Impostazioni */
 dati.qualitaRidotta=dati.qualitaRidotta===true;
 dati.aggiornatoIl=+dati.aggiornatoIl||0; /* vecchi dati senza timestamp: 0, si caricano uguale */
-const PARAM_DEF={caldo:false,carica:100,ar:true,prezzo:0.30,batt:5.5,ore:3.5,vmax:45,peso:75,riserva:15,autTot:75};
+const PARAM_DEF={caldo:false,carica:100,ar:true,prezzo:0.30,batt:5.5,ore:3.5,vmax:45,velViaggio:45,peso:75,riserva:15,autTot:75};
 const scelte={...PARAM_DEF};
 if(dati.param&&typeof dati.param==='object'){for(const k of Object.keys(PARAM_DEF)){const v=dati.param[k];
   if(typeof PARAM_DEF[k]==='boolean'){if(typeof v==='boolean')scelte[k]=v}
   else if(Number.isFinite(+v))scelte[k]=+v}}
 scelte.carica=Math.min(100,Math.max(10,scelte.carica));scelte.riserva=Math.min(50,Math.max(0,scelte.riserva));
-scelte.vmax=Math.min(45,Math.max(20,scelte.vmax));scelte.peso=Math.min(220,Math.max(40,scelte.peso));
+scelte.vmax=Math.min(45,Math.max(20,scelte.vmax));scelte.velViaggio=Math.min(45,Math.max(20,+scelte.velViaggio||45));scelte.peso=Math.min(220,Math.max(40,scelte.peso));
 scelte.autTot=Math.min(120,Math.max(30,scelte.autTot||75));
 /* Batteria presentata in km rimasti; percentuale = km / autonomia totale (default 75 km).
    I calcoli di consumo esistenti restano invariati: cambia solo presentazione/conversione.
-   È una stima dai calcoli del sito, non una lettura reale dell'auto. */
+   È una stima dai calcoli del sito, non una lettura reale del veicolo. */
 const kmDaPercentuale=pc=>Math.max(0,pc)/100*scelte.autTot;
 const percentualeDaKm=km=>Math.max(0,Math.min(100,km/scelte.autTot*100));
 const fmtKm=n=>String(Math.round(n*10)/10).replace('.',',');
@@ -414,7 +415,7 @@ function salva(){dati.param={...scelte};if(!applicandoCloud)dati.aggiornatoIl=Da
 setInterval(()=>sospeso&&salva(),15000);
 addEventListener('beforeunload',e=>{if(sospeso)e.preventDefault()});
 let colonnine=[],colonnineQuando=0;
-try{const c=JSON.parse(localStorage.getItem('ami-colonnine'));
+try{const c=JSON.parse(localStorage.getItem('mappa-l6e-colonnine')||localStorage.getItem('ami-colonnine'));
   if(Array.isArray(c)){colonnine=c;colonnineQuando=0} /* vecchia cache senza data: da aggiornare */
   else if(c&&Array.isArray(c.lista)){colonnine=c.lista;colonnineQuando=+c.quando||0}}catch(e){}
 const COLONNINE_MAX_MS=7*24*3600*1000;
@@ -467,7 +468,7 @@ const Tile=L.TileLayer.extend({createTile(c,done){
   if(!usaCache)return L.TileLayer.prototype.createTile.call(this,c,done);
   const img=document.createElement('img'),url=this.getTileUrl(c);img.alt='';
   (async()=>{
-    const cache=await caches.open('ami-tile-v1');let r=await cache.match(url);
+    const cache=await caches.open('mappa-l6e-tile-v1');let r=await cache.match(url);if(!r){try{r=await (await caches.open('ami-tile-v1')).match(url)}catch(e){}}
     if(!r){r=await fetch(url,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error(r.status);
       cache.put(url,r.clone()).catch(()=>{});
       if(++scritte%100===0){const k=await cache.keys();k.slice(0,Math.max(0,k.length-600)).forEach(x=>cache.delete(x))}}
@@ -520,16 +521,16 @@ let cercaPartenza=false; /* la ricerca sta scegliendo la partenza, non la destin
 let cercaCasa=false,casaComePartenza=false,dopoCasa=null; /* flusso obbligatorio Imposta Casa */
 /* stato Guida 3D dichiarato in alto: ferma()/avvia() possono usarlo anche
    se un percorso da URL parte prima che il resto del file sia valutato */
-const G3={pronto:false,caricamento:null,mappa:null,markerAuto:null,autoEl:null,autoPx:0,autoRot:null,centroAlberi:null,
+const G3={pronto:false,caricamento:null,mappa:null,markerVeicolo:null,autoEl:null,autoPx:0,autoRot:null,centroAlberi:null,
   attiva:false,segui:true,nordAlto:false,raf:0,ultimoFrame:0,pos:null,dir:0,zoom:17.15,vel:0,distSvolta:9999,
   ultimoNav:null,sim:null,markerDest:null,aprendo:false,ultimoBatt:0,segSnap:null,progSnap:null,velSm:0,rollio:0,dirPrec:null,gpsAcc:0,ultimoPannello:0,ultimoAlberi:0};
-const POS_RIFIUTATA='ami-posizione-rifiutata';
-const OSPITE='ami-ospite';
+const POS_RIFIUTATA='mappa-l6e-posizione-rifiutata';
+const OSPITE='mappa-l6e-ospite';
 let sequenzaAvvio=true; /* 1 consenso posizione, 2 accesso oppure ospite */
 function dopoPosizione(){
   if(!sequenzaAvvio)return;
   sequenzaAvvio=false;
-  let ospite=false;try{ospite=localStorage.getItem(OSPITE)==='1'}catch(e){}
+  let ospite=false;try{ospite=localStorage.getItem(OSPITE)==='1'||localStorage.getItem('ami-ospite')==='1'}catch(e){}
   if(utenteAccount||ospite||!accountConfigurato())return;
   $('accessoIniziale').style.display='flex';
 }
@@ -573,7 +574,7 @@ function richiediPosizione(centra){
   },{enableHighAccuracy:true,timeout:12000,maximumAge:10000});
 }
 async function chiediPosizioneAllAvvio(){
-  let rifiutata=false;try{rifiutata=localStorage.getItem(POS_RIFIUTATA)==='1'}catch(e){}
+  let rifiutata=false;try{rifiutata=localStorage.getItem(POS_RIFIUTATA)==='1'||localStorage.getItem('ami-posizione-rifiutata')==='1'}catch(e){}
   if(rifiutata||!navigator.geolocation){dopoPosizione();return} /* scelta ricordata: non insistere */
   let statoPermesso='';
   try{const q=await navigator.permissions.query({name:'geolocation'});statoPermesso=q.state;
@@ -606,7 +607,7 @@ $('accessoGoogle').onclick=async()=>{
   catch(e){
     if(['auth/popup-blocked','auth/cancelled-popup-request','auth/operation-not-supported-in-this-environment'].includes(e.code)){
       try{await fb.signInWithRedirect(fb.auth,new fb.GoogleAuthProvider())}catch(e2){stato('Accesso non riuscito: '+e2.message)}
-    }else if(e.code==='auth/unauthorized-domain')stato('Accesso Google non possibile da questa anteprima: apri il sito pubblicato su luigimonaco2008-pixel.github.io/mappa-ami/ e riprova.');
+    }else if(e.code==='auth/unauthorized-domain')stato('Accesso Google non possibile da questa anteprima: apri il sito pubblicato e riprova.');
     else if(e.code!=='auth/popup-closed-by-user')stato('Accesso non riuscito: '+e.message);
   }
 };
@@ -682,8 +683,8 @@ function rigaMenu(icona,colore,titolo,sotto,attr){
 }
 function home(){
   invalida();scelto=null;filtro='Tutti';disegna();impostaAltezza(1);
-  apri(`<div class="testaHome"><h1>${dati.profilo.nome?'Ciao, '+esc(dati.profilo.nome):'Mappa Ami'}</h1>
-  <div class="battPillola" title="Stima dai calcoli del sito su ${scelte.autTot} km totali, non letta dall'auto">Ami · ${caricaTxt()}</div></div>
+  apri(`<div class="testaHome"><h1>${dati.profilo.nome?'Ciao, '+esc(dati.profilo.nome):'Mappa L6e'}</h1>
+  <div class="battPillola" title="Stima dai calcoli del sito su ${scelte.autTot} km totali, non letta dal veicolo">L6e · ${caricaTxt()}</div></div>
   <div class="griglia">${cartaSpeciale('Casa','casa')}${cartaSpeciale('Lavoro','lavoro')}</div>
   <div class="azioniTop">
    <button id="indicazioniHome" class="azioneGrande azioneBlu">${svgIcona('percorso',20)} Indicazioni<small>${arrivo?'Verso '+esc(arrivo.nome):'Scegli la destinazione'}</small></button>
@@ -692,7 +693,7 @@ function home(){
   <div class="sezTitolo">Percorso</div>
   <div class="gruppo">
    ${rigaMenu('percorso','#007aff','Pianifica percorso','Partenza: '+esc(nomePartenzaUI()),'id="percorsoBtn"')}
-   ${rigaMenu('colonnina','#af52de','Colonnina più vicina','Presa adatta alla Ami','id="vicina"')}
+   ${rigaMenu('colonnina','#af52de','Colonnina più vicina','Presa adatta al veicolo','id="vicina"')}
    ${rigaMenu('confini','#248a3d','Confini di autonomia','Fin dove arrivi e torni','id="confiniHome"')}
   </div>
   <div class="sezTitolo">Esplora</div>
@@ -782,7 +783,7 @@ function esplora(){
   <div class="gruppo">
    ${rigaMenu('esplora','#007aff','Tutti i punti','','data-cat="Tutti"')}
    ${rigaMenu('comuni','#5856d6','Comuni di riferimento',COMUNI.length+' comuni di riferimento','data-cat="Comuni"')}
-   ${rigaMenu('colonnina','#af52de','Colonnine','Con presa per la Ami','data-cat="Colonnine"')}
+   ${rigaMenu('colonnina','#af52de','Colonnine','Con presa per il veicolo','data-cat="Colonnine"')}
    ${rigaMenu('luoghi','#ff9500','I miei luoghi','','data-cat="Miei"')}
    ${rigaMenu('pin','#248a3d','Aggiungi posto','Tocca la mappa, cerca o usa il GPS','id="aggiungiEsplora"')}
   </div>
@@ -855,7 +856,7 @@ function scheda(p){
   <div class="sezTitolo">Altro</div>
   <div class="gruppo">
    ${rigaMenu('esplora','#8e8e93','Copia coordinate',c,'id="cp"')}
-   <a class="rigaMenu" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving&avoid=highways,tolls" style="text-decoration:none"><span class="ic" style="background:#248a3d">${svgIcona('esplora',19)}</span><span><b>Google Maps</b><span class="sotto">Evita autostrade, ma Google può proporre tangenziali/superstrade vietate alla Ami: controlla</span></span><span class="chev">›</span></a>
+   <a class="rigaMenu" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving&avoid=highways,tolls" style="text-decoration:none"><span class="ic" style="background:#248a3d">${svgIcona('esplora',19)}</span><span><b>Google Maps</b><span class="sotto">Evita autostrade, ma Google può proporre tangenziali/superstrade vietate a L6e e 50 cc: controlla</span></span><span class="chev">›</span></a>
    ${rigaMenu('pin','#8e8e93','Modifica','','id="modifica"')}
    <button class="rigaMenu" id="elimina" style="color:var(--rosso)"><span class="ic" style="background:#ff3b30">${svgIcona('pin',19)}</span><span><b>Elimina</b></span></button>
   </div>`);
@@ -961,7 +962,7 @@ async function caricaColonnine(forza){
         nome:t.name||t.operator||'Colonnina',adatta:presa!=='ignota',presa,
         note:[t.operator,PRESA_TXT[presa],t.maxpower?('max '+t.maxpower):'','verifica presa e accesso'].filter(Boolean).join(' · ')}}));
       colonnineQuando=Date.now();
-      try{localStorage.setItem('ami-colonnine',JSON.stringify({quando:colonnineQuando,lista:colonnine}))}catch(e){}
+      try{localStorage.setItem('mappa-l6e-colonnine',JSON.stringify({quando:colonnineQuando,lista:colonnine}))}catch(e){}
       disegna();return colonnine;
     }catch(e){if(e.message==='annullato')throw e}
   }
@@ -977,12 +978,12 @@ async function distanzeStradali(da,punti){
   /* Valhalla matrix: km e minuti stradali da un punto a più destinazioni */
   const d=await chiedi('sources_to_targets',{sources:[{lat:da.lat,lon:da.lon}],
     targets:punti.map(p=>({lat:p.lat,lon:p.lon})),costing:'motor_scooter',
-    costing_options:{motor_scooter:COSTING_AMI()},units:'kilometers'});
+    costing_options:{motor_scooter:COSTING_VEICOLO()},units:'kilometers'});
   return (d.sources_to_targets&&d.sources_to_targets[0]||[]).map(x=>x&&x.distance!=null?{km:x.distance,min:x.time/60}:null);
 }
 async function colonninaPiuVicina(){
   strada.clearLayers();rotta=null;
-  apri(`<h1>Colonnina più vicina</h1><p class="secondo">Cerco la tua posizione e le colonnine con presa adatta alla Ami…</p><div class="riga"><button id="annullaRete">Annulla</button></div>`);
+  apri(`<h1>Colonnina più vicina</h1><p class="secondo">Cerco la tua posizione e le colonnine con presa adatta al veicolo…</p><div class="riga"><button id="annullaRete">Annulla</button></div>`);
   $('annullaRete').onclick=annullaTutto;
   try{
     const [pos,lista]=await Promise.all([posizioneUtente(),caricaColonnine()]);
@@ -998,7 +999,7 @@ async function colonninaPiuVicina(){
     const vicina=[...candidate].sort((a,b)=>(a.strada?a.strada.km:1e9)-(b.strada?b.strada.km:1e9))[0]||candidate[0];
     partenza=da;arrivo=vicina;tappe=[];
     apri(`<div class="riga"><button id="indietro">‹ Indietro</button></div><h1>${esc(vicina.nome)}</h1>
-    <p class="secondo">${esc(vicina.note)}<br>${vicina.strada?distTxt(vicina.strada.km)+' su strada, circa '+Math.round(vicina.strada.min)+' min':'distanza stradale non disponibile'} · ${distTxt(vicina.aria)} in linea d’aria da ${esc(da.nome)}${vicina.adatta?'':'<br><b>Presa ignota per la Ami: verifica prima di partire.</b>'}</p>
+    <p class="secondo">${esc(vicina.note)}<br>${vicina.strada?distTxt(vicina.strada.km)+' su strada, circa '+Math.round(vicina.strada.min)+' min':'distanza stradale non disponibile'} · ${distTxt(vicina.aria)} in linea d’aria da ${esc(da.nome)}${vicina.adatta?'':'<br><b>Presa ignota per il veicolo: verifica prima di partire.</b>'}</p>
     <div class="riga"><button id="vaiVicina" class="primario">Vai (percorso stradale e tempo)</button><button id="aggCol">Aggiorna colonnine</button></div>
     <p class="secondo piccolo">Confronto stradale tra le ${candidate.length} più vicine in linea d’aria${candidate.some(p=>p.adatta)?' con presa nota':''}: ${candidate.map(p=>esc(p.nome)+' '+(p.strada?distTxt(p.strada.km):'—')).join(' · ')}</p>
     <h2>Colonnine vicine</h2><p class="secondo piccolo">La prima è quella consigliata (confronto stradale e presa nota). I cerchi numerati sulla mappa raggruppano colonnine vicine: toccali per zoomare.</p>
@@ -1014,8 +1015,9 @@ async function colonninaPiuVicina(){
 /* ---------- percorso, batteria, meteo ---------- */
 let rotta=null,nr=0,meteo=null;
 function decodifica(s){let i=0,a=0,o=0,out=[];const n=()=>{let b,h=0,v=0;do{b=s.charCodeAt(i++)-63;v|=(b&31)<<h;h+=5}while(b>=32);return v&1?~(v>>1):v>>1};while(i<s.length){a+=n();o+=n();out.push([a/1e6,o/1e6])}return out}
-/* Strade Ami L6e: costing severo. ignore_* false = Valhalla rispetta accessi moped/motor_scooter OSM */
-const COSTING_AMI=()=>({top_speed:Math.min(45,scelte.vmax||45),use_highways:0,use_tolls:0,use_primary:0,exclude_unpaved:true,ignore_restrictions:false,ignore_access:false});
+/* Strade L6e/50 cc: costing severo. ignore_* false = Valhalla rispetta accessi moped/motor_scooter OSM.
+   top_speed = velocità di crociera scelta, mai sopra vmax né sopra 45. */
+const COSTING_VEICOLO=()=>({top_speed:Math.min(45,scelte.vmax||45,scelte.velViaggio||45),use_highways:0,use_tolls:0,use_primary:0,exclude_unpaved:true,ignore_restrictions:false,ignore_access:false});
 /* Strade vietate note zona Bergamo/Milano: SS671 Asse Interurbano, tangenziali
    Bergamo/Milano (A51/A52/A58), autostrade A1/A4/A8/A9/A35, SS36 superstrada.
    NON bloccate le statali/provinciali ordinarie (exSS11, SS42, SP...). */
@@ -1108,14 +1110,14 @@ async function calcola(inMarcia,escludi){
     let escludiOra=[...(escludi||[])],letto=null,evitate=[];
     const meteoP=caricaMeteo();
     for(let tentativo=0;tentativo<4;tentativo++){
-      const r=await chiedi('route',{locations,costing:'motor_scooter',costing_options:{motor_scooter:COSTING_AMI()},units:'kilometers',language:'it-IT',elevation_interval:200,...(escludiOra.length?{exclude_locations:escludiOra}:{})});
+      const r=await chiedi('route',{locations,costing:'motor_scooter',costing_options:{motor_scooter:COSTING_VEICOLO()},units:'kilometers',language:'it-IT',elevation_interval:200,...(escludiOra.length?{exclude_locations:escludiOra}:{})});
       if(mio!==nr)return;
       letto=leggi(r.trip);
       if(!letto.vietate.length)break;
       const nuovi=letto.vietate.flatMap(x=>x.punti&&x.punti.length?x.punti:(x.lat!=null?[{lat:x.lat,lon:x.lon}]:[]));
       if(!nuovi.length||tentativo===3)break;
       evitate.push(...letto.vietate.map(x=>x.nome));
-      stato('Evito '+[...new Set(evitate)].join(', ')+' (vietata alla Ami): ricalcolo su strade consentite…');
+      stato('Evito '+[...new Set(evitate)].join(', ')+' (vietata a L6e e 50 cc): ricalcolo su strade consentite…');
       escludiOra=[...escludiOra,...nuovi];
     }
     await meteoP;
@@ -1139,7 +1141,7 @@ async function calcola(inMarcia,escludi){
     salva();pannello();
     if(avviaDopoCalcolo==='3d'){avviaDopoCalcolo=null;setTimeout(()=>avvia(),60)}
     if(riprendi)avvia();
-    stato(rotta.vietate.length?'Attenzione: resta una possibile strada vietata alla Ami, controlla i cartelli':rotta.evitate&&rotta.evitate.length?'Percorso ricalcolato evitando '+rotta.evitate.join(', ')+': controlla comunque cartelli e ZTL':'Percorso pronto: controlla comunque cartelli, ZTL e divieti locali');
+    stato(rotta.vietate.length?'Attenzione: resta una possibile strada vietata a L6e e 50 cc, controlla i cartelli':rotta.evitate&&rotta.evitate.length?'Percorso ricalcolato evitando '+rotta.evitate.join(', ')+': controlla comunque cartelli e ZTL':'Percorso pronto: controlla comunque cartelli, ZTL e divieti locali');
   }catch(e){avviaDopoCalcolo=null;if(mio===nr)pannello('Percorso non calcolato: '+e.message+(navigator.onLine?'':' (sei offline)'))}
 }
 function risultati(){
@@ -1149,11 +1151,11 @@ function risultati(){
   rotta.linea.setStyle({color:v.resto<0?'#ff3b30':sottoRiserva?'#ff9500':'#007aff'});
   if($('riepilogoRapido'))$('riepilogoRapido').textContent=distTxt(rotta.km)+' · circa '+Math.round(rotta.min)+' min · batteria '+(v.resto<0?'non basta':'residuo '+battTxt(v.resto))+(sottoRiserva&&v.resto>=0?' (sotto riserva)':'');
   const riga=(n,f)=>`<tr><th>${n}</th><td class="${scelte.caldo?'':'att'}">${f(s)}</td><td class="${scelte.caldo?'att':''}">${f(a)}</td></tr>`;
-  $('ris').innerHTML=`${rotta.vietate&&rotta.vietate.length?`<div class="avvisoRosso" role="alert">⚠ Percorso potenzialmente vietato alla Ami: ${rotta.vietate.map(x=>esc(x.nome)).join(', ')}. Tangenziali, superstrade, raccordi e autostrade sono vietati ai quadricicli leggeri L6e: controlla il cartello all’imbocco e non imboccarla se c’è il divieto.${rotta.vietate.some(x=>x.lat!=null)?'<br><button id="evitaVietata">Ricalcola evitando quel tratto</button>':''}</div>`:''}
+  $('ris').innerHTML=`${rotta.vietate&&rotta.vietate.length?`<div class="avvisoRosso" role="alert">⚠ Percorso potenzialmente vietato a L6e e 50 cc: ${rotta.vietate.map(x=>esc(x.nome)).join(', ')}. Tangenziali, superstrade, raccordi e autostrade sono vietati ai quadricicli leggeri L6e: controlla il cartello all’imbocco e non imboccarla se c’è il divieto.${rotta.vietate.some(x=>x.lat!=null)?'<br><button id="evitaVietata">Ricalcola evitando quel tratto</button>':''}</div>`:''}
   <p class="secondo piccolo"><b>ZTL e divieti locali:</b> verifica ordinanze e cartelli, non sempre consentiti agli elettrici. Il percorso è calcolato evitando autostrade, tangenziali e strade principali, ma non è una garanzia di legalità: i cartelli reali prevalgono.</p><p><b>${v.resto<0?'La batteria non basta':sottoRiserva?`Al limite: sotto la riserva di ${battTxt(scelte.riserva)}`:'Ci arrivi con riserva'}</b><br>
-  Solo andata: ${distTxt(rotta.km)}, circa ${Math.round(rotta.min)} min.${scelte.ar?`<br>Andata e ritorno: ${distTxt(rotta.km*2)}, circa ${Math.round(rotta.min*2)} min (ritorno stimato uguale).`:''}<br>
+  Solo andata: ${distTxt(rotta.km)}, circa ${Math.round(rotta.min)} min${scelte.velViaggio<45?' (tempo stimato/rivisto a velocità di crociera '+scelte.velViaggio+' km/h: è una stima, traffico e soste esclusi)':''}.${scelte.ar?`<br>Andata e ritorno: ${distTxt(rotta.km*2)}, circa ${Math.round(rotta.min*2)} min (ritorno stimato uguale).`:''}<br>
   ${rotta.su!==null?`Salita all’andata ${Math.round(rotta.su)} m, discesa ${Math.round(rotta.giu)} m.`:'<b>Altimetria non disponibile: stima in piano, ottimistica.</b>'}<br>
-  <span class="secondo piccolo">${esc(fattoreMeteoPeso(scelte.caldo).note)}. Correzioni meteo/peso sono ipotesi, non dati Citroën.</span></p>
+  <span class="secondo piccolo">${esc(fattoreMeteoPeso(scelte.caldo).note)}. Correzioni meteo/peso sono ipotesi, non dati del costruttore.</span></p>
   <table><tr><th></th><th>Spento</th><th>Acceso</th></tr>
   ${riga('Autonomia con questa carica',x=>x.aut.toFixed(0)+' km')}${riga('Km equivalenti',x=>x.serve.toFixed(0)+' km')}
   ${riga('Residuo batteria',x=>x.resto<0?'non basta':battTxt(x.resto))}${riga('Energia',x=>x.kwh.toFixed(1).replace('.',',')+' kWh')}
@@ -1201,19 +1203,27 @@ async function condividi(){
   await copia(link,'Link del percorso copiato');
 }
 
-/* Parametri Ami rapidi nel pannello percorso: niente ingranaggio per
+/* Parametri veicolo rapidi nel pannello percorso: niente ingranaggio per
    carica/riserva/riscaldamento; l'ingranaggio resta per profilo, voce,
    stile mappa, dati, segnalazioni e stato. */
 function controlloRapido(tipo){
   const box=$('rapido');if(!box)return;
-  const pill={carica:$('pillCarica'),riserva:$('pillRiserva'),caldo:$('pillCaldo')};
+  const pill={carica:$('pillCarica'),riserva:$('pillRiserva'),caldo:$('pillCaldo'),velocita:$('pillVelocita')};
   const giaAperto=box.dataset.tipo===tipo;
   Object.values(pill).forEach(b=>b&&b.setAttribute('aria-expanded','false'));
   if(giaAperto){box.innerHTML='';delete box.dataset.tipo;return}
   box.dataset.tipo=tipo;if(pill[tipo])pill[tipo].setAttribute('aria-expanded','true');
   const chiudi=`<div class="riga"><button id="rapRicalcola" class="primario" style="flex:1">Ricalcola percorso</button><button id="rapChiudi">Chiudi</button></div>
    <p class="secondo piccolo">Peso, batteria kWh, prezzo e autonomia totale stanno in <button id="rapAvanzati" style="min-height:44px">Parametri avanzati</button></p>`;
-  if(tipo==='caldo'){
+  if(tipo==='velocita'){
+    box.innerHTML=`<div class="rapido"><h3>Velocità di crociera</h3>
+     <div class="valore" id="rapVal">${scelte.velViaggio} km/h</div>
+     <p class="secondo">Entra nel calcolo del percorso e nel tempo stimato. Sotto i 45 km/h il tempo è rivisto su questa velocità: è una stima.</p>
+     <input type="range" id="rapRange" min="20" max="45" step="1" value="${scelte.velViaggio}" aria-label="Velocità di crociera in chilometri orari">
+     <div class="riga" style="justify-content:space-between;margin:0"><span class="secondo piccolo">20 km/h</span><span class="secondo piccolo">45 km/h</span></div>${chiudi}</div>`;
+    $('rapRange').oninput=e=>{scelte.velViaggio=+e.target.value;$('rapVal').textContent=scelte.velViaggio+' km/h';
+      const pv=$('pillVelocita');if(pv)pv.innerHTML='<small>Velocità crociera</small>'+scelte.velViaggio+' km/h';salva();risultati()};
+  }else if(tipo==='caldo'){
     box.innerHTML=`<div class="rapido"><h3>Riscaldamento</h3>
      <p class="secondo">Acceso riduce l'autonomia stimata (da 62 a circa 45 km a carica piena, prima di meteo e peso).</p>
      <div class="gruppo" style="margin:0"><button class="rigaMenu" id="rapCaldo" role="switch" aria-checked="${scelte.caldo}"><span><b>Riscaldamento</b></span><span class="interr ${scelte.caldo?'on':''}" aria-hidden="true"></span></button></div>${chiudi}</div>`;
@@ -1223,7 +1233,7 @@ function controlloRapido(tipo){
     const min=carica?10:0,max=carica?100:50,step=carica?1:5,val=carica?scelte.carica:scelte.riserva;
     box.innerHTML=`<div class="rapido"><h3>${carica?'Carica batteria':'Riserva di sicurezza'}</h3>
      <div class="valore" id="rapVal">${battTxt(val)}</div>
-     <p class="secondo">${carica?'Km rimasti stimati su '+scelte.autTot+' km totali, non letti dall’auto.':'Sotto questa soglia il sito avvisa e propone una sosta ricarica.'}</p>
+     <p class="secondo">${carica?'Km rimasti stimati su '+scelte.autTot+' km totali, non letti dal veicolo.':'Sotto questa soglia il sito avvisa e propone una sosta ricarica.'}</p>
      <input type="range" id="rapRange" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${carica?'Carica in percentuale':'Riserva in percentuale'}">
      <div class="riga" style="justify-content:space-between;margin:0"><span class="secondo piccolo">${battTxt(min)}</span><span class="secondo piccolo">${battTxt(max)}</span></div>${chiudi}</div>`;
     $('rapRange').oninput=e=>{const v=+e.target.value;
@@ -1232,11 +1242,11 @@ function controlloRapido(tipo){
   }
   $('rapChiudi').onclick=()=>pannello();
   $('rapRicalcola').onclick=()=>{if(arrivo)calcola();else pannello()};
-  $('rapAvanzati').onclick=()=>schermataImp('ami',()=>pannello());
+  $('rapAvanzati').onclick=()=>schermataImp('veicolo',()=>pannello());
 }
 function pannello(errore){
   invalida();scelto=null;disegna();
-  apri(`<div class="riga"><button id="indietro">‹ Indietro</button></div><h1>${arrivo?'Verso '+esc(arrivo.nome):'Percorso Ami'}</h1>
+  apri(`<div class="riga"><button id="indietro">‹ Indietro</button></div><h1>${arrivo?'Verso '+esc(arrivo.nome):'Percorso L6e'}</h1>
   ${rotta?`<div class="azioniFisse"><div class="riepilogo" id="riepilogoRapido"></div>
    <div class="azioniTop" style="margin:0">
     <button id="via" class="azioneGrande azioneVerde">${navigando?'■ Ferma':dati.guida3d?'▶ Avvia Guida 3D':'▶ Avvia'}<small>Navigazione con voce</small></button>
@@ -1249,10 +1259,11 @@ function pannello(errore){
    ${rigaMenu('pin','#ff3b30','A: '+esc(arrivo?.nome||'scegli destinazione'),'','id="sa"')}
   </div>
   <div class="riga"><button id="gp">La mia posizione</button><button id="casaBtn">Parti da Casa</button><button id="inv">⇅ Inverti</button></div>
-  <div class="pillole" role="group" aria-label="Parametri Ami rapidi">
+  <div class="pillole" role="group" aria-label="Parametri veicolo rapidi">
    <button class="pillola" id="pillCarica" aria-expanded="false"><small>Carica</small>${caricaTxt()}</button>
    <button class="pillola" id="pillRiserva" aria-expanded="false"><small>Riserva</small>${battTxt(scelte.riserva)}</button>
    <button class="pillola ${scelte.caldo?'on':''}" id="pillCaldo" aria-expanded="false"><small>Riscaldamento</small>${scelte.caldo?'Acceso':'Spento'}</button>
+   <button class="pillola" id="pillVelocita" aria-expanded="false"><small>Velocità crociera</small>${scelte.velViaggio} km/h</button>
    <button class="pillola ${scelte.ar?'on':''}" id="pillAr" role="switch" aria-checked="${scelte.ar}"><small>Andata e ritorno</small>${scelte.ar?'Sì':'No'}</button>
   </div>
   <div id="rapido"></div>
@@ -1267,7 +1278,7 @@ function pannello(errore){
    <button class="rigaMenu" id="devBtn" role="switch" aria-checked="${ricalcola}"><span class="ic" style="background:#248a3d">${svgIcona('confini',19)}</span><span><b>Ricalcola se esco dal percorso</b><span class="sotto">Usa dati mobili</span></span><span class="interr ${ricalcola?'on':''}" aria-hidden="true"></span></button>
    ${rigaMenu('luoghi','#34c759','Condividi percorso','','id="cond"')}
    ${rigaMenu('luoghi','#ff9500','Salva destinazione nei luoghi','','id="pref"')}
-   <a class="rigaMenu" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${rotta.da.lat},${rotta.da.lon}&destination=${rotta.a.lat},${rotta.a.lon}&waypoints=${tappe.map(t=>t.lat+','+t.lon).join('%7C')}&travelmode=driving&avoid=highways,tolls" style="text-decoration:none"><span class="ic" style="background:#248a3d">${svgIcona('esplora',19)}</span><span><b>Google Maps</b><span class="sotto">Evita autostrade, ma Google può proporre tangenziali/superstrade vietate alla Ami: controlla</span></span><span class="chev">›</span></a>
+   <a class="rigaMenu" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${rotta.da.lat},${rotta.da.lon}&destination=${rotta.a.lat},${rotta.a.lon}&waypoints=${tappe.map(t=>t.lat+','+t.lon).join('%7C')}&travelmode=driving&avoid=highways,tolls" style="text-decoration:none"><span class="ic" style="background:#248a3d">${svgIcona('esplora',19)}</span><span><b>Google Maps</b><span class="sotto">Evita autostrade, ma Google può proporre tangenziali/superstrade vietate a L6e e 50 cc: controlla</span></span><span class="chev">›</span></a>
    <button class="rigaMenu" id="annullaRotta" style="color:var(--rosso)"><span class="ic" style="background:#ff3b30">${svgIcona('pin',19)}</span><span><b>Annulla percorso</b></span></button>
   </div>
   <div class="sezTitolo" id="indicazioniTitolo">Indicazioni passo passo</div>
@@ -1283,6 +1294,7 @@ function pannello(errore){
   $('pillCarica').onclick=()=>controlloRapido('carica');
   $('pillRiserva').onclick=()=>controlloRapido('riserva');
   $('pillCaldo').onclick=()=>controlloRapido('caldo');
+  if($('pillVelocita'))$('pillVelocita').onclick=()=>controlloRapido('velocita');
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tappe.splice(+b.dataset.t,1);calcola()});
   if($('annullaRete'))$('annullaRete').onclick=annullaTutto;
   if($('rip'))$('rip').onclick=()=>calcola();
@@ -1379,7 +1391,7 @@ function aggiornaNav(prossima,poi,distSvoltaM,restantiKm,minRest,vel){
 function aggiornaAvvisiNav(){
   let testo='',colore='#ff3b30';
   if(rotta&&rotta.vietate&&rotta.vietate.length)
-    testo='⚠ Possibile strada vietata alla Ami: '+rotta.vietate.map(x=>x.nome||x).join(', ')+'. Controlla il cartello all’imbocco.';
+    testo='⚠ Possibile strada vietata a L6e e 50 cc: '+rotta.vietate.map(x=>x.nome||x).join(', ')+'. Controlla il cartello all’imbocco.';
   else if(rotta&&stima(scelte.caldo).resto<scelte.riserva){colore='#c93400';
     testo='Batteria sotto la riserva di '+battTxt(scelte.riserva)+': valuta una colonnina.'}
   else if(navigando&&!G3.sim&&G3.gpsAcc>80){colore='rgba(28,28,30,.92)';
@@ -1425,7 +1437,7 @@ async function confini(){
       {km:conRiserva,colore:'#007aff',nome:`Andata con riserva del ${scelte.riserva}% (serve ricaricare per tornare)`},
       {km:senzaRiserva,colore:'#248a3d',nome:'Andata senza riserva'}];
     const iso=await chiedi('isochrone',{locations:[{lat:origineConfini.lat,lon:origineConfini.lon}],costing:'motor_scooter',
-      costing_options:{motor_scooter:COSTING_AMI()},
+      costing_options:{motor_scooter:COSTING_VEICOLO()},
       polygons:true,denoise:.5,generalize:150,contours:livelli.map(l=>({distance:Math.round(l.km*10)/10}))});
     confiniLayer.clearLayers();
     iso.features.forEach(feat=>{
@@ -1496,7 +1508,7 @@ function suggerimentiVuoti(){
   const scorciatoia=(p,nome,icona,colore)=>{if(p){html+=rigaSugg({...p,nome},'');suggLista.push(p)}
     else html+=`<button class="suggRiga" data-imposta="${nome}"><span class="ic" style="background:${colore}">${svgIcona(icona,19)}</span><span><span class="nome">${nome}</span><span class="sotto">Tocca per impostare</span></span></button>`};
   if(!cercaCasa){scorciatoia(casa,'Casa','casa','#34c759');scorciatoia(lavoro,'Lavoro','lavoro','#007aff')}
-  if(!cercaPartenza&&!cercaCasa)html+='<button class="suggRiga" id="suggVicina"><span class="ic" style="background:#af52de">⚡</span><span><span class="nome">Colonnina più vicina</span><span class="sotto">Presa adatta alla Ami</span></span></button>';
+  if(!cercaPartenza&&!cercaCasa)html+='<button class="suggRiga" id="suggVicina"><span class="ic" style="background:#af52de">⚡</span><span><span class="nome">Colonnina più vicina</span><span class="sotto">Presa adatta al veicolo</span></span></button>';
   if((dati.ricerche||[]).length){
     html+='<div class="suggTitolo">Ricerche recenti</div>';
     dati.ricerche.slice(0,5).forEach((r,i)=>{const p={...r.posto,cat:'Cronologia',sotto:r.quando?new Date(r.quando).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):''};
@@ -1548,7 +1560,7 @@ const valido=p=>p&&typeof p.nome==='string'&&Number.isFinite(p.lat)&&Number.isFi
 function esportaDati(){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify({...dati,param:{...scelte}},null,2)],{type:'application/json'}));
-  a.download='mappa-ami-dati.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  a.download='mappa-l6e-dati.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 /* Import atomico: valida tutto su una copia, applica solo se coerente;
    se il salvataggio fallisce (memoria piena) ripristina i dati precedenti. */
@@ -1603,7 +1615,7 @@ async function importaDati(file){
       if(typeof PARAM_DEF[k]==='boolean'){if(typeof v==='boolean')scelte[k]=v}
       else if(Number.isFinite(+v))scelte[k]=+v}
     scelte.carica=Math.min(100,Math.max(0,scelte.carica));scelte.riserva=Math.min(50,Math.max(0,scelte.riserva));
-    scelte.vmax=Math.min(45,Math.max(20,scelte.vmax));scelte.autTot=Math.min(120,Math.max(30,scelte.autTot||75));
+    scelte.vmax=Math.min(45,Math.max(20,scelte.vmax));scelte.velViaggio=Math.min(45,Math.max(20,+scelte.velViaggio||45));scelte.autTot=Math.min(120,Math.max(30,scelte.autTot||75));
   }
   muto=!dati.voce.attiva;
   if(!salva()){dati=prima;Object.assign(scelte,sceltePrima);muto=!dati.voce.attiva;
@@ -1634,17 +1646,17 @@ function impostazioni(ripristinaScroll){
   <div class="gruppo"><button class="rigaIos" data-az="profilo"><span class="avatar">${esc(iniziali())}</span>
    <span><b style="font-size:19px">${dati.profilo.nome?esc(dati.profilo.nome+' '+dati.profilo.cognome):'Il tuo nome'}</b><br><span class="secondo piccolo">${dati.profilo.nome?'Ciao, '+esc(dati.profilo.nome)+' · ':'Facoltativo · '}${utenteAccount?'sincronizzato sul tuo account':'salvato solo su questo dispositivo'}</span></span><span class="chev">›</span></button></div>
   ${sezioneAccountHtml()}
-  <h3 class="secondo">LA MIA AMI</h3><div class="gruppo">
-   ${rigaIos('▣','#34c759','Batteria e carica',caricaTxt()+' su '+scelte.autTot+' km','ami')}
+  <h3 class="secondo">IL MIO VEICOLO</h3><div class="gruppo">
+   ${rigaIos('▣','#34c759','Batteria e carica',caricaTxt()+' su '+scelte.autTot+' km','veicolo')}
    ${interruttore('caldo',scelte.caldo)}
-   ${rigaIos('◐','#ff9500','Riserva di sicurezza',battTxt(scelte.riserva),'ami')}</div>
+   ${rigaIos('◐','#ff9500','Riserva di sicurezza',battTxt(scelte.riserva),'veicolo')}</div>
   <h3 class="secondo">VOCE E NAVIGAZIONE</h3><div class="gruppo">
    ${interruttore('voceOn',dati.voce.attiva)}
    ${rigaIos('♪','#5856d6','Voce, velocità e volume',dati.voce.voce||'Italiana automatica','voce')}
    ${interruttore('perNome',dati.voce.perNome)}
    ${interruttore('guida3d',dati.guida3d)}
    ${interruttore('qualitaRidotta',dati.qualitaRidotta)}</div>
-  <p class="secondo piccolo">Guida 3D: con “Avvia” si apre la vista 3D low-poly (edifici e limiti solo se OpenStreetMap li dichiara, batteria stimata). Qualità ridotta spegne edifici estrusi e alberi per telefoni più lenti. L’auto è una sprite Ami ancorata alle coordinate reali: identica su iPhone e computer, senza modello WebGL che possa deformarsi. Se WebGL non va, torna da sola alla mappa 2D.</p>
+  <p class="secondo piccolo">Guida 3D: con “Avvia” si apre la vista 3D low-poly (edifici e limiti solo se OpenStreetMap li dichiara, batteria stimata). Qualità ridotta spegne edifici estrusi e alberi per telefoni più lenti. Il veicolo è una sprite veicolo ancorata alle coordinate reali: identica su iPhone e computer, senza modello WebGL che possa deformarsi. Se WebGL non va, torna da sola alla mappa 2D.</p>
   <h3 class="secondo">ASPETTO</h3><div class="gruppo">
    ${rigaIos('◑','#1c1c1e','Aspetto',dati.tema==='auto'?'Automatica':dati.tema==='chiara'?'Chiara':'Scura','aspetto')}</div>
   <h3 class="secondo">MAPPA</h3><div class="gruppo">
@@ -1653,7 +1665,7 @@ function impostazioni(ripristinaScroll){
   <h3 class="secondo">DATI</h3><div class="gruppo">
    ${rigaIos('⇪','#248a3d','Esporta / importa dati',(JSON.stringify(dati).length/1024).toFixed(1).replace('.',',')+' KB','dati')}
    ${rigaIos('⚑','#ff3b30','Segnalazioni sul dispositivo',String(dati.segnalazioni.length),'segnalazioni')}</div>
-  <h3 class="secondo">STRADE PER LA AMI</h3><div class="gruppo">
+  <h3 class="secondo">STRADE PER L6E E 50 CC</h3><div class="gruppo">
    ${rigaIos('⛔','#ff3b30','Strade che può / non può percorrere','L6e · max 45','strade')}</div>
   <h3 class="secondo">STATO</h3><div class="gruppo">
    <div class="rigaIos"><span class="ic" style="background:#007aff">◎</span><span>GPS</span><span class="val">${posizioneGPS?'Attivo':'Non ancora rilevato'}</span></div>
@@ -1681,7 +1693,7 @@ function impostazioni(ripristinaScroll){
 async function aggiornaStatoSistema(){
   const el=$('statoCache');if(!el)return;
   if(!usaCache){el.textContent='Solo via https';return}
-  try{const c=await caches.open('ami-tile-v1');const n=(await c.keys()).length;
+  try{const c=await caches.open('mappa-l6e-tile-v1');let n=(await c.keys()).length;try{n+=(await (await caches.open('ami-tile-v1')).keys()).length}catch(e){}
     el.textContent=n+' tile'+(swAttivo?' · app offline pronta':'');}
   catch(e){el.textContent='Non disponibile'}
 }
@@ -1698,14 +1710,17 @@ function schermataImp(quale,ritorno){
     <p class="secondo piccolo">Incluso in esporta/importa e, con l’account attivo, sincronizzato tra i tuoi dispositivi. Mai nel link o nel QR del percorso.</p>`);
     $('fProf').onsubmit=e=>{e.preventDefault();dati.profilo={nome:$('pNome').value.trim().slice(0,40),cognome:$('pCognome').value.trim().slice(0,40)};salva();stato(dati.profilo.nome?'Ciao, '+dati.profilo.nome:'Profilo salvato');impostazioni()};
     $('pCancella').onclick=()=>{dati.profilo={nome:'',cognome:''};salva();impostazioni()};
-  }else if(quale==='ami'){
+  }else if(quale==='veicolo'){
     const num=(id,n,v,p,min,max)=>`<label>${n} <input id="${id}" type="number" value="${v}" step="${p}" min="${min}" max="${max}" style="width:86px"></label>`;
-    apri(testa('La mia Ami')+`<p class="secondo">Carica stimata: <b id="caricaRiepilogo">${caricaTxt()}</b> su <b>${scelte.autTot} km</b> totali. Percentuale = km rimasti / ${scelte.autTot} × 100. Stima dai calcoli, non letta dall'auto.</p>
+    apri(testa('Il mio veicolo')+`<p class="secondo">Carica stimata: <b id="caricaRiepilogo">${caricaTxt()}</b> su <b>${scelte.autTot} km</b> totali. Percentuale = km rimasti / ${scelte.autTot} × 100. Stima dai calcoli, non letta dal veicolo.</p>
     <div class="riga">${num('caricaKm','Km rimasti',Math.round(kmDaPercentuale(scelte.carica)*10)/10,1,0,scelte.autTot)}${num('carica','Carica %',scelte.carica,1,0,100)}${num('autTot','Autonomia totale km',scelte.autTot,1,30,120)}</div>
     <div class="riga">${num('riserva','Riserva %',scelte.riserva,5,0,50)}<span class="secondo" id="riservaKm">= ${battTxt(scelte.riserva)}</span>${num('peso','Peso kg',scelte.peso,5,40,220)}</div>
     <div class="riga">${num('batt','Batteria kWh',scelte.batt,.1,1,20)}${num('ore','Ricarica h',scelte.ore,.1,1,12)}${num('prezzo','€/kWh',scelte.prezzo,.01,0,5)}</div>
-    <div class="riga">${num('vmax','Velocità max km/h',scelte.vmax,1,20,45)}</div><div class="gruppo">${interruttore('caldo',scelte.caldo)}</div><p class="secondo">Presentazione batteria su ${scelte.autTot} km totali (modificabile sopra). Calcoli di consumo percorso invariati: autonomia stimata 62 km, 45 col riscaldamento, con correzioni meteo/peso. Velocità massima 45 km/h.</p>`);
-    document.querySelector('[data-int="caldo"]').onclick=()=>{scelte.caldo=!scelte.caldo;salva();risultati();schermataImp('ami')};
+    <div class="riga">${num('vmax','Velocità max km/h',scelte.vmax,1,20,45)}${num('velViaggioNum','Velocità di crociera km/h',scelte.velViaggio,1,20,45)}</div>
+    <label style="display:block;margin:6px 0">Velocità di crociera / viaggio: <b id="velViaggioVal">${scelte.velViaggio} km/h</b>
+    <input id="velViaggio" type="range" min="20" max="45" step="1" value="${scelte.velViaggio}" style="width:100%;min-height:44px" aria-label="Velocità di crociera in chilometri orari"></label>
+    <p class="secondo piccolo">La velocità di crociera entra nel calcolo Valhalla (top_speed), nel tempo stimato del percorso e nell'anteprima Guida 3D. Sotto i 45 km/h il tempo mostrato è rivisto su questa velocità: resta una stima.</p><div class="gruppo">${interruttore('caldo',scelte.caldo)}</div><p class="secondo">Presentazione batteria su ${scelte.autTot} km totali (modificabile sopra). Calcoli di consumo percorso invariati: autonomia stimata 62 km, 45 col riscaldamento, con correzioni meteo/peso. Velocità massima 45 km/h.</p>`);
+    document.querySelector('[data-int="caldo"]').onclick=()=>{scelte.caldo=!scelte.caldo;salva();risultati();schermataImp('veicolo')};
     const sincronizzaCarica=()=>{if($('caricaKm'))$('caricaKm').value=Math.round(kmDaPercentuale(scelte.carica)*10)/10;
       if($('carica'))$('carica').value=Math.round(scelte.carica*10)/10;
       if($('caricaRiepilogo'))$('caricaRiepilogo').textContent=caricaTxt();
@@ -1715,6 +1730,13 @@ function schermataImp(quale,ritorno){
     $('autTot').onchange=e=>{scelte.autTot=Math.min(120,Math.max(30,+e.target.value||75));e.target.value=scelte.autTot;
       if($('caricaKm'))$('caricaKm').max=scelte.autTot;salva();sincronizzaCarica();risultati();stato('Autonomia totale: '+scelte.autTot+' km')};
     ['riserva','peso','batt','ore','prezzo','vmax'].forEach(k=>$(k).onchange=e=>{scelte[k]=Math.min(+e.target.max,Math.max(+e.target.min,+e.target.value||scelte[k]));e.target.value=scelte[k];salva();sincronizzaCarica();risultati()});
+    const impostaVelViaggio=v=>{scelte.velViaggio=Math.min(45,Math.max(20,Math.round(+v||45)));
+      if($('velViaggio'))$('velViaggio').value=scelte.velViaggio;
+      if($('velViaggioNum'))$('velViaggioNum').value=scelte.velViaggio;
+      if($('velViaggioVal'))$('velViaggioVal').textContent=scelte.velViaggio+' km/h';
+      salva();risultati()};
+    $('velViaggio').oninput=e=>impostaVelViaggio(e.target.value);
+    $('velViaggioNum').onchange=e=>impostaVelViaggio(e.target.value);
   }else if(quale==='voce'){
     const voci=('speechSynthesis' in window?speechSynthesis.getVoices():[]).filter(v=>v.lang&&v.lang.toLowerCase().startsWith('it'));
     apri(testa('Voce')+`<label>Voce italiana <select id="vSel"><option value="">Automatica</option>${voci.map(v=>`<option value="${esc(v.name)}" ${dati.voce.voce===v.name?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label>
@@ -1726,7 +1748,7 @@ function schermataImp(quale,ritorno){
     $('vSel').onchange=e=>{dati.voce.voce=e.target.value;salva()};
     $('vVel').onchange=e=>{dati.voce.velocita=+e.target.value;salva()};
     $('vVol').onchange=e=>{dati.voce.volume=+e.target.value;salva()};
-    $('vProva').onclick=()=>parla((dati.voce.perNome&&nomeUtente()?nomeUtente()+', ':'')+'questa è la voce di Mappa Ami. Tra duecento metri, svolta a destra.',true);
+    $('vProva').onclick=()=>parla((dati.voce.perNome&&nomeUtente()?nomeUtente()+', ':'')+'questa è la voce di Mappa L6e. Tra duecento metri, svolta a destra.',true);
     $('vCmd').onclick=ascoltaComando;
   }else if(quale==='aspetto'||quale==='mappa'){
     apri(testa(quale==='aspetto'?'Aspetto':'Mappa')+(quale==='aspetto'
@@ -1742,14 +1764,14 @@ function schermataImp(quale,ritorno){
     $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
       try{const r=await importaDati(f);stato(r.importati+' luoghi importati senza doppioni'+(r.scartati?', '+r.scartati+' scartati perché non validi':''));impostazioni()}
       catch(err){stato('Import non riuscito: '+err.message)}};
-    $('res').onclick=e=>confermaInline(e.currentTarget,'Cancellare luoghi, profilo, cronologia e parametri Ami?',()=>{
+    $('res').onclick=e=>confermaInline(e.currentTarget,'Cancellare luoghi, profilo, cronologia e parametri veicolo?',()=>{
       Object.assign(scelte,{...PARAM_DEF});dati={...VUOTO(),stile:dati.stile,cluster:dati.cluster,tema:dati.tema};
-      muto=false;salva();creaGruppo();disegna();sincronizzaAudio();stato('Dati e parametri Ami ripristinati');impostazioni()});
+      muto=false;salva();creaGruppo();disegna();sincronizzaAudio();stato('Dati e parametri veicolo ripristinati');impostazioni()});
   }else if(quale==='segnalazioni'){
     apri(testa('Segnalazioni')+(dati.segnalazioni.length?dati.segnalazioni.map((x,i)=>`<div class="riga"><span style="flex:1"><b>${esc(x.tipo||'Segnalazione')}</b><br><span class="secondo piccolo">${esc(x.quando||'')} · ${(+x.lat).toFixed(5)}, ${(+x.lon).toFixed(5)}</span></span><button data-seg-del="${i}" aria-label="Elimina segnalazione">✕</button></div>`).join(''):'<p class="secondo">Nessuna. Durante la navigazione il pulsante ⚑ salva una segnalazione solo su questo dispositivo.</p>'));
     document.querySelectorAll('[data-seg-del]').forEach(b=>b.onclick=()=>{dati.segnalazioni.splice(+b.dataset.segDel,1);salva();schermataImp('segnalazioni')});
   }else if(quale==='strade'){
-    apri(testa('Strade per la Ami')+`<p class="secondo">Citroën Ami, quadriciclo leggero L6e, max 45 km/h. Il calcolo evita autostrade, tangenziali, superstrade e strade principali, ma OpenStreetMap può essere incompleto su divieti e ZTL: <b>controlla sempre il cartello all’imbocco</b>.</p>
+    apri(testa('Strade per L6e e 50 cc')+`<p class="secondo">Quadricicli leggeri L6e e ciclomotori 50 cc: velocità massima 45 km/h per legge. Il calcolo evita autostrade, tangenziali, superstrade e strade principali, ma OpenStreetMap può essere incompleto su divieti e ZTL: <b>controlla sempre il cartello all’imbocco</b>.</p>
     <h2>Può percorrere</h2><div class="gruppo"><div style="padding:12px 14px;line-height:1.55">
     <b>Strade urbane:</b> vie cittadine, quartieri e strade locali, rispettando limiti, Zone 30 e ordinanze comunali.<br><br>
     <b>Strade extraurbane secondarie:</b> provinciali e statali ordinarie non classificate come principali, salvo cartelli di divieto specifici.<br><br>
@@ -1760,8 +1782,8 @@ function schermataImp(quale,ritorno){
     <b>Tangenziali, raccordi e varianti a scorrimento veloce:</b> quasi sempre vietate o con divieto ai 45 km/h, controlla sempre il cartello all’imbocco. Nella zona il sito evita e segnala in particolare SS671 Asse Interurbano di Bergamo, tangenziali di Bergamo e Milano (A51/A52/A58), autostrade A1/A4/A8/A9/A35 e SS36 superstrada; le statali e provinciali ordinarie (exSS11, SS42, SP) restano percorribili salvo divieti.<br><br>
     <b>Strade con divieto esplicito a ciclomotori / L6e:</b> tratti montani, gallerie o ponti con ordinanze locali.</div></div>`);
   }else{
-    apri(testa('Informazioni')+`<p class="secondo">Mappa Ami: percorsi Valhalla motor_scooter senza autostrade, max 45 km/h; mappa Leaflet + OpenStreetMap/CARTO/Esri; ricerca Photon; colonnine Overpass; meteo Open-Meteo. Librerie gratuite: leaflet-rotate (Leaflet base non ruota la mappa, serve per il senso di marcia), qrcodejs (QR generato sul dispositivo), MapLibre GL + OpenFreeMap per la Guida 3D (caricato solo quando la apri; auto sprite disegnata sul dispositivo e ancorata alle coordinate, resa pulita non fotorealistica; edifici, corsie e limiti solo se OpenStreetMap li dichiara, batteria stimata dai calcoli e non letta dall’auto).</p>
-    <h2>Installa su iPhone</h2><p class="secondo">Apri il sito via https in Safari → Condividi → Aggiungi alla schermata Home: manifest e service worker (sw.js) sono già configurati, l’app si riapre anche offline e le tile già viste restano nella cache ami-tile-v1. Da file locale la PWA non si attiva e GPS/cache richiedono https o localhost.</p>
+    apri(testa('Informazioni')+`<p class="secondo">Mappa L6e: percorsi Valhalla motor_scooter senza autostrade, max 45 km/h; mappa Leaflet + OpenStreetMap/CARTO/Esri; ricerca Photon; colonnine Overpass; meteo Open-Meteo. Librerie gratuite: leaflet-rotate (Leaflet base non ruota la mappa, serve per il senso di marcia), qrcodejs (QR generato sul dispositivo), MapLibre GL + OpenFreeMap per la Guida 3D (caricato solo quando la apri; auto sprite disegnata sul dispositivo e ancorata alle coordinate, resa pulita non fotorealistica; edifici, corsie e limiti solo se OpenStreetMap li dichiara, batteria stimata dai calcoli e non letta dal veicolo).</p>
+    <h2>Installa su iPhone</h2><p class="secondo">Apri il sito via https in Safari → Condividi → Aggiungi alla schermata Home: manifest e service worker (sw.js) sono già configurati, l’app si riapre anche offline e le tile già viste restano nella cache mappa-l6e-tile-v1. Da file locale la PWA non si attiva e GPS/cache richiedono https o localhost.</p>
     <h2>Limiti</h2><p class="secondo">GPS e voce possono fermarsi a schermo bloccato o in background. Senza account i dati restano sul singolo dispositivo; con l’account si sincronizzano via Firebase. Limiti di velocità, ZTL e divieti OpenStreetMap possono essere incompleti.</p>`);
   }
   $('indietro').onclick=()=>{const r=ritornoImp;ritornoImp=null;if(r)r();else impostazioni(true)};
@@ -1823,7 +1845,7 @@ function applicaDatiUniti(nuovi){
     if(typeof PARAM_DEF[k]==='boolean'){if(typeof v==='boolean')scelte[k]=v}
     else if(Number.isFinite(+v))scelte[k]=+v}
   scelte.carica=Math.min(100,Math.max(0,scelte.carica));scelte.riserva=Math.min(50,Math.max(0,scelte.riserva));
-  scelte.vmax=Math.min(45,Math.max(20,scelte.vmax));scelte.autTot=Math.min(120,Math.max(30,scelte.autTot||75));
+  scelte.vmax=Math.min(45,Math.max(20,scelte.vmax));scelte.velViaggio=Math.min(45,Math.max(20,+scelte.velViaggio||45));scelte.autTot=Math.min(120,Math.max(30,scelte.autTot||75));
   dati.param={...scelte};muto=!dati.voce.attiva;
   try{localStorage.setItem(CHIAVE,JSON.stringify(dati));sospeso=false}catch(e){sospeso=true}
   applicandoCloud=false;
@@ -1887,7 +1909,7 @@ function collegaAccount(){
     catch(e){
       if(['auth/popup-blocked','auth/cancelled-popup-request','auth/operation-not-supported-in-this-environment'].includes(e.code)){
         try{await fb.signInWithRedirect(fb.auth,provider)}catch(e2){stato('Accesso non riuscito: '+e2.message)}
-      }else if(e.code==='auth/unauthorized-domain')stato('Accesso Google non possibile da questa anteprima: apri il sito pubblicato su luigimonaco2008-pixel.github.io/mappa-ami/ e riprova.');
+      }else if(e.code==='auth/unauthorized-domain')stato('Accesso Google non possibile da questa anteprima: apri il sito pubblicato e riprova.');
     else if(e.code!=='auth/popup-closed-by-user')stato('Accesso non riuscito: '+e.message);
     }
   };
@@ -1990,7 +2012,7 @@ function inviaTelefono(){
     else $('qrBox').textContent='QR non caricato (serve internet): usa Condividi o Copia link.'}
   catch(e){$('qrBox').textContent='QR non generato: usa Condividi o Copia link.'}
   $('qrCopia').onclick=()=>copia(link,'Link del percorso copiato');
-  $('qrCondividi').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Percorso Mappa Ami',url:link});else await copia(link,'Link del percorso copiato')}catch(e){}};
+  $('qrCondividi').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Percorso Mappa L6e',url:link});else await copia(link,'Link del percorso copiato')}catch(e){}};
 }
 
 /* navigazione stile riferimento */
@@ -2087,7 +2109,7 @@ $('navAlt').onclick=async()=>{
   if(!rotta)return;
   try{stato('Cerco percorsi alternativi senza autostrade…');
     const locations=[rotta.da,...tappe,rotta.a].map(p=>({lat:p.lat,lon:p.lon,type:'break'}));
-    const r=await chiedi('route',{locations,costing:'motor_scooter',costing_options:{motor_scooter:COSTING_AMI()},units:'kilometers',language:'it-IT',alternates:2});
+    const r=await chiedi('route',{locations,costing:'motor_scooter',costing_options:{motor_scooter:COSTING_VEICOLO()},units:'kilometers',language:'it-IT',alternates:2});
     if(alternativeLayer)map.removeLayer(alternativeLayer);
     alternativeLayer=L.layerGroup().addTo(map);
     (r.alternates||[]).forEach(alt=>{const t=leggi(alt.trip);
@@ -2106,7 +2128,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
 
 
 /* ===== Guida 3D: MapLibre GL + OpenFreeMap (lazy load) =====
-   Auto = sprite Ami canvas 2D ancorata alle coordinate geografiche reali
+   Veicolo = sprite veicolo canvas 2D ancorata alle coordinate geografiche reali
    con marker MapLibre e snap sul percorso. Niente modello Three.js nel
    custom layer: su iPhone Safari si deformava a triangoli neri, mentre la
    sprite e' identica e stabile su ogni dispositivo. Edifici/corsie/limiti
@@ -2159,16 +2181,16 @@ function applicaQualita3d(){
   const ridotta=!!dati.qualitaRidotta;
   if(G3.mappa&&G3.mappa.getLayer('building-3d'))
     try{G3.mappa.setLayoutProperty('building-3d','visibility',ridotta?'none':'visible')}catch(e){}
-  if(G3.mappa&&G3.mappa.getLayer('alberi-ami'))
-    try{G3.mappa.setLayoutProperty('alberi-ami','visibility',ridotta?'none':'visible')}catch(e){}
+  if(G3.mappa&&G3.mappa.getLayer('alberi-veicolo'))
+    try{G3.mappa.setLayoutProperty('alberi-veicolo','visibility',ridotta?'none':'visible')}catch(e){}
 }
-/* Sprite Ami vista posteriore 3/4, disegnata in canvas 2D a 512 px.
-   Il canvas resta 512x512 e viene mostrato a circa 42-58 px CSS, piccolo come nel video di riferimento ma con dettagli foto leggibili:
+/* Sprite veicolo vista posteriore 3/4, disegnata in canvas 2D a 512 px.
+   Il canvas resta 512x512 e viene mostrato a circa 42-58 px CSS, piccolo come nel video di riferimento ma con dettagli leggibili:
    su schermi retina (DPR 2-3) resta nitida senza ridisegnarla. */
-let spriteAmiCache=null;
-function creaSpriteAmi(){
-  if(spriteAmiCache){const out=document.createElement('canvas');out.width=512;out.height=512;
-    out.getContext('2d').drawImage(spriteAmiCache,0,0);return out}
+let spriteVeicoloCache=null;
+function creaSpriteVeicolo(){
+  if(spriteVeicoloCache){const out=document.createElement('canvas');out.width=512;out.height=512;
+    out.getContext('2d').drawImage(spriteVeicoloCache,0,0);return out}
   const c=document.createElement('canvas');c.width=512;c.height=512;
   const x=c.getContext('2d');
   const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);
@@ -2180,7 +2202,7 @@ function creaSpriteAmi(){
     if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw||4;x.stroke()}};
   const ellisse=(cx,cy,rx,ry,fill)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);
     x.fillStyle=fill;x.fill()};
-  /* ruota Ami della foto: nera, 5 aperture a pentagono con bordo bianco */
+  /* ruota generica: nera, 5 aperture a pentagono con bordo bianco */
   const ruota=(cx,cy,r)=>{
     cerchio(cx,cy,r,'#14171c');cerchio(cx,cy,r*.82,'#1d2129');
     for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;
@@ -2200,7 +2222,7 @@ function creaSpriteAmi(){
   ombra.addColorStop(1,'rgba(16,22,38,0)');x.fillStyle=ombra;
   x.beginPath();x.arc(0,0,198,0,Math.PI*2);x.fill();x.restore();
 
-  /* ===== FIANCO DESTRO (prospettiva 3/4, come foto) ===== */
+  /* ===== FIANCO DESTRO (prospettiva 3/4, vista 3/4) ===== */
   /* carrozzeria fianco azzurro-grigia opaca */
   pol([[338,196],[448,238],[448,392],[338,414]]);
   x.fillStyle=grad(338,196,448,414,[[0,'#a7bccf'],[.55,'#9db2c6'],[1,'#87a0b6']]);x.fill();
@@ -2215,7 +2237,7 @@ function creaSpriteAmi(){
   x.restore();
   /* montante centrale nero sul vetro laterale */
   x.strokeStyle='#15181e';x.lineWidth=10;x.beginPath();x.moveTo(386,124);x.lineTo(386,216);x.stroke();
-  /* linea portiera + puntino rosso maniglia (come foto) */
+  /* linea portiera + puntino rosso maniglia (vista 3/4) */
   x.strokeStyle='rgba(52,66,82,.55)';x.lineWidth=4;x.beginPath();
   x.moveTo(362,222);x.lineTo(362,398);x.stroke();
   x.beginPath();x.moveTo(362,398);x.lineTo(438,382);x.stroke();
@@ -2263,12 +2285,9 @@ function creaSpriteAmi(){
   [[122,230],[306,230]].forEach(([cx,cy])=>{
     cerchio(cx,cy,17,'#7e95ab');cerchio(cx,cy,13,'#e9f1f7');
     cerchio(cx-4,cy-4,4,'#ffffff');});
-  /* logo chevron Citroën al centro coda */
-  x.strokeStyle='#eef4f9';x.lineWidth=9;x.lineCap='round';x.lineJoin='round';
-  x.beginPath();x.moveTo(192,238);x.lineTo(214,218);x.lineTo(236,238);x.stroke();
-  x.beginPath();x.moveTo(192,254);x.lineTo(214,234);x.lineTo(236,254);x.stroke();
-  x.strokeStyle='rgba(52,66,82,.45)';x.lineWidth=2;
-  x.beginPath();x.moveTo(192,242);x.lineTo(214,222);x.lineTo(236,242);x.stroke();
+  /* fascia luminosa posteriore generica, nessun logo né marchio */
+  rr(176,224,76,14,7);x.fillStyle='rgba(238,244,249,.9)';x.fill();
+  x.strokeStyle='rgba(52,66,82,.35)';x.lineWidth=2;x.stroke();
   /* due grandi luci posteriori rosse tonde incassate */
   [[128,308],[300,308]].forEach(([cx,cy])=>{
     rr(cx-34,cy-34,68,68,18);x.fillStyle='#8fa6ba';x.fill();
@@ -2288,34 +2307,34 @@ function creaSpriteAmi(){
   x.save();rr(78,192,272,226,36);x.clip();
   pol([[96,418],[176,192],[214,192],[140,418]]);x.fillStyle='rgba(255,255,255,.12)';x.fill();
   x.restore();
-  spriteAmiCache=c; /* disegnata una volta sola, poi clonata */
+  spriteVeicoloCache=c; /* disegnata una volta sola, poi clonata */
   return c;
 }
-function creaMarkerAuto3d(){
-  if(G3.markerAuto||!G3.mappa)return;
+function creaMarkerVeicolo3d(){
+  if(G3.markerVeicolo||!G3.mappa)return;
   const el=document.createElement('div');
-  el.className='g3AutoSprite';el.setAttribute('aria-hidden','true');
-  el.appendChild(creaSpriteAmi());
-  G3.autoEl=el;
-  G3.markerAuto=new maplibregl.Marker({element:el,anchor:'center',
+  el.className='g3VeicoloSprite';el.setAttribute('aria-hidden','true');
+  el.appendChild(creaSpriteVeicolo());
+  G3.veicoloEl=el;
+  G3.markerVeicolo=new maplibregl.Marker({element:el,anchor:'center',
     rotationAlignment:'viewport',pitchAlignment:'viewport'})
     .setLngLat([riferimento().lon,riferimento().lat]).addTo(G3.mappa);
-  aggiornaMarkerAuto3d({lat:riferimento().lat,lon:riferimento().lon,dir:0});
+  aggiornaMarkerVeicolo3d({lat:riferimento().lat,lon:riferimento().lon,dir:0});
 }
-function aggiornaMarkerAuto3d(pos){
-  if(!G3.markerAuto||!pos)return;
-  G3.markerAuto.setLngLat([pos.lon,pos.lat]);
+function aggiornaMarkerVeicolo3d(pos){
+  if(!G3.markerVeicolo||!pos)return;
+  G3.markerVeicolo.setLngLat([pos.lon,pos.lat]);
   /* sprite disegnata da dietro: a bearing = direzione marcia deve stare
      dritta sullo schermo; se la mappa e' nord in alto ruota della direzione */
   const bearing=G3.mappa?G3.mappa.getBearing():0;
   const rot=((pos.dir||0)-bearing+540)%360-180;
   if(G3.autoRot==null||Math.abs(rot-G3.autoRot)>.05){
-    G3.autoRot=rot;G3.markerAuto.setRotation(rot);
+    G3.autoRot=rot;G3.markerVeicolo.setRotation(rot);
   }
   /* auto piccola come nel video: circa 42-58 px sul telefono */
   const zoom=G3.mappa?G3.mappa.getZoom():G3.zoom;
   const px=Math.round(Math.max(42,Math.min(58,50+(zoom-17.15)*20)));
-  if(px!==G3.autoPx&&G3.autoEl){G3.autoPx=px;G3.autoEl.style.width=px+'px'}
+  if(px!==G3.autoPx&&G3.veicoloEl){G3.autoPx=px;G3.veicoloEl.style.width=px+'px'}
 }
 /* alberi stilizzati solo dentro aree verdi OSM (park/wood), campionati e capati */
 function iconaAlbero(){
@@ -2336,7 +2355,7 @@ function puntoInPoligono(lon,lat,anello){
   return dentro;
 }
 function aggiornaAlberi3d(){
-  const m=G3.mappa;if(!m||dati.qualitaRidotta||!m.getSource('alberi-ami'))return;
+  const m=G3.mappa;if(!m||dati.qualitaRidotta||!m.getSource('alberi-veicolo'))return;
   if(Date.now()-G3.ultimoAlberi<4000)return; /* throttle: idle puo' scattare spesso */
   try{
     const c=m.getCenter();
@@ -2368,7 +2387,7 @@ function aggiornaAlberi3d(){
           }
       }
     }
-    m.getSource('alberi-ami').setData({type:'FeatureCollection',features:punti});
+    m.getSource('alberi-veicolo').setData({type:'FeatureCollection',features:punti});
   }catch(e){/* alberi decorativi: mai bloccare la guida */}
 }
 function ridimensiona3d(){if(G3.mappa)G3.mappa.resize()}
@@ -2419,15 +2438,15 @@ async function init3d(){
   mappa.on('wheel',()=>{if(G3.attiva){G3.segui=false;$('g3Ricentra').style.display='block'}});
   /* alberi nelle aree verdi OSM; auto sprite ancorata alle coordinate */
   try{
-    if(!mappa.hasImage('albero-ami'))mappa.addImage('albero-ami',iconaAlbero());
-    mappa.addSource('alberi-ami',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    mappa.addLayer({id:'alberi-ami',type:'symbol',source:'alberi-ami',
-      layout:{'icon-image':'albero-ami','icon-anchor':'bottom','icon-allow-overlap':true,
+    if(!mappa.hasImage('albero-veicolo'))mappa.addImage('albero-veicolo',iconaAlbero());
+    mappa.addSource('alberi-veicolo',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    mappa.addLayer({id:'alberi-veicolo',type:'symbol',source:'alberi-veicolo',
+      layout:{'icon-image':'albero-veicolo','icon-anchor':'bottom','icon-allow-overlap':true,
         'icon-size':['interpolate',['linear'],['zoom'],16,.3,17.6,.55,19,.85]},
       paint:{'icon-opacity':.95}},'building-3d');
     mappa.on('idle',aggiornaAlberi3d);
   }catch(e){}
-  creaMarkerAuto3d();
+  creaMarkerVeicolo3d();
   G3.pronto=true;applicaQualita3d();
 }
 function chiudiAlternative3d(){
@@ -2506,7 +2525,7 @@ function aggiornaBatteria3d(){
   const rest=G3.ultimoNav?G3.ultimoNav.restantiKm:rotta.km;
   const quota=rotta.km?Math.max(0,Math.min(1,rest/rotta.km)):1;
   const ora=Math.round(Math.max(0,Math.min(100,v.resto+(scelte.carica-v.resto)*quota)));
-  $('g3BattVal').textContent='Ami · '+battTxt(ora);
+  $('g3BattVal').textContent='L6e · '+battTxt(ora);
 }
 function ciclo3d(t){
   if(!G3.attiva)return;
@@ -2537,7 +2556,7 @@ function ciclo3d(t){
       offset:[0,Math.round(innerHeight*.16)]}); /* stessa inquadratura dell'auto disegnata */
   }
   if(!(G3.segui&&G3.mappa)&&G3.mappa)G3.mappa.triggerRepaint();
-  aggiornaMarkerAuto3d({lat:G3.pos.lat,lon:G3.pos.lon,dir:G3.dir});
+  aggiornaMarkerVeicolo3d({lat:G3.pos.lat,lon:G3.pos.lon,dir:G3.dir});
   if(t-G3.ultimoBatt>1000){G3.ultimoBatt=t;aggiornaBatteria3d();
     $('g3LimiteVal').textContent=$('navLimiteVal').textContent||'—';
     sincronizzaAudio();}
@@ -2588,8 +2607,9 @@ function preparaSim3d(){
 }
 function avanzaAnteprima3d(dt,tOra){
   const s=G3.sim;if(!s||!rotta)return;
+  const velCrociera=Math.min(45,scelte.velViaggio||45);
   s.velSim=Math.min(22,(s.velSim||0)+dt*14); /* partenza morbida, poi costante */
-  s.dist=Math.min(s.tot,s.dist+s.velSim*dt);s.vel=Math.min(45,s.velSim/22*45);
+  s.dist=Math.min(s.tot,s.dist+s.velSim*dt*(velCrociera/45));s.vel=Math.min(velCrociera,s.velSim/22*velCrociera);
   let i=s.cum.findIndex(d=>d>=s.dist);if(i<1)i=1;if(i>=rotta.pts.length)i=rotta.pts.length-1;
   const d0=s.cum[i-1],d1=s.cum[i],q=d1>d0?(s.dist-d0)/(d1-d0):0;
   const a=rotta.pts[i-1],b=rotta.pts[i];
@@ -2626,7 +2646,7 @@ $('g3Alt').onclick=async()=>{
     box.innerHTML=testaAlternative3d('<span style="color:#c7c7cc">Cerco alternative senza autostrade e tangenziali…</span>');
     collegaChiudiAlternative3d();
     const locations=[rotta.da,...tappe,rotta.a].map(p=>({lat:p.lat,lon:p.lon,type:'break'}));
-    const r=await chiedi('route',{locations,costing:'motor_scooter',costing_options:{motor_scooter:COSTING_AMI()},
+    const r=await chiedi('route',{locations,costing:'motor_scooter',costing_options:{motor_scooter:COSTING_VEICOLO()},
       units:'kilometers',language:'it-IT',alternates:2});
     const alt=(r.alternates||[]).map(x=>leggi(x.trip));
     G3.mappa.getSource('alternative3d').setData({type:'FeatureCollection',
