@@ -545,7 +545,8 @@ function applicaPosizioneGPS(lat,lon,centra){
   dopoPosizione();
   if(punto)map.removeLayer(punto);
   punto=L.circleMarker([lat,lon],{radius:9,color:'#fff',weight:3,fillColor:'#007aff',fillOpacity:1}).addTo(map);
-  if(!partenzaManuale&&!navigando)partenza=posizioneGPS;
+  const destCasa=arrivo&&(arrivo.speciale==='Casa'||(partenza&&partenza.speciale==='Casa'&&Math.abs(arrivo.lat-partenza.lat)<1e-5&&Math.abs(arrivo.lon-partenza.lon)<1e-5));
+  if((!partenzaManuale||destCasa)&&!navigando)partenza=posizioneGPS;
   if(centra)map.setView([lat,lon],15);
   stato('Posizione attiva: partenza dalla tua posizione');
   if(vuoleSalvaGps){vuoleSalvaGps=false;modulo({lat,lon,icona:pendingSpeciale==='Casa'?'casa':pendingSpeciale==='Lavoro'?'lavoro':'pin',nome:pendingSpeciale||'',speciale:pendingSpeciale||undefined})}
@@ -1104,6 +1105,18 @@ async function calcola(inMarcia,escludi){
   ferma({voce:!riprendi});rotta=null;strada.clearLayers();pannello();
   if(!arrivo)return;
   if(partenza.id==='centro-fallback'){partiDaCasa(()=>calcola());return} /* mai calcolare dal segnaposto */
+  /* partenza uguale alla destinazione (tipico: tocchi Casa e la partenza
+     era Casa): parti in automatico dalla tua posizione, non da Casa */
+  const stessaMeta=partenza.id===arrivo.id||(partenza.speciale&&partenza.speciale===arrivo.speciale)||map.distance([partenza.lat,partenza.lon],[arrivo.lat,arrivo.lon])<50;
+  if(stessaMeta&&partenza.id!=='io'){
+    if(posizioneGPS&&map.distance([posizioneGPS.lat,posizioneGPS.lon],[arrivo.lat,arrivo.lon])>=50){
+      partenza=posizioneGPS;partenzaManuale=false;pannello();
+      stato('Partenza dalla tua posizione verso '+(arrivo.speciale||arrivo.nome));
+    }else if(!posizioneGPS&&navigator.geolocation){
+      vuoleGps=true;stato('Cerco la tua posizione per partire da lì…');
+      richiediPosizione(false);return;
+    }
+  }
   const da=partenza,a=arrivo;
   try{
     const locations=[da,...tappe,a].map(p=>({lat:p.lat,lon:p.lon,type:'break'}));
@@ -1850,7 +1863,10 @@ function applicaDatiUniti(nuovi){
   try{localStorage.setItem(CHIAVE,JSON.stringify(dati));sospeso=false}catch(e){sospeso=true}
   applicandoCloud=false;
   const casa=dati.luoghi.find(x=>x.speciale==='Casa');
-  if(casa&&(!partenza||partenza.id==='centro-fallback'||(casaPrima&&partenza.id===casaPrima.id))){partenza=casa;partenzaManuale=true}
+  if(casa&&(!partenza||partenza.id==='centro-fallback'||(casaPrima&&partenza.id===casaPrima.id))){
+    if(posizioneGPS){partenza=posizioneGPS;partenzaManuale=false}
+    else{partenza=casa;partenzaManuale=false} /* Casa solo come ripiego: appena arriva il GPS, la partenza diventa la posizione */
+  }
   creaGruppo();disegna();applicaTema();fonte=0;mostraTile();sincronizzaAudio();
   if($('accGoogle')){impScroll=$('contenuto').scrollTop;impostazioni(true)}
 }
